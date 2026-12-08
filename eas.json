@@ -8,7 +8,8 @@
       "node": "24.15.0",
       "env": {
         "RCT_NEW_ARCH_ENABLED": "1",
-        "NODE_OPTIONS": "--max_old_space_size=12000"
+        "NODE_OPTIONS": "--max_old_space_size=12000",
+        "EAS_BUILD_DISABLE_BUNDLE_JAVASCRIPT_STEP": "1"
       },
       "ios": {
         "image": "latest",
