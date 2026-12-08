@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flow mobile: Perch-style redesign plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root {
+    --ink: #16191B; --ink2: #3A3F42; --muted: #5A5F62; --faint: #6E7275;
+    --line: #E2E2DC; --line2: #CFCFC8; --fill: #F6F6F3; --fill2: #EAEAE5;
+    --canvas: #F2F2EE; --green: #22663F; --greensoft: #E3ECE6; --teal: #0F3530;
+    --amber: #8A6512; --ambersoft: #F6EEDB; --red: #B91C1C; --redsoft: #F7E4E0;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Inter, system-ui, sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.45; margin: 0; }
+  h1, h2, h3, h4 { font-family: "Space Grotesk", Inter, sans-serif; line-height: 1.15; margin: 0; }
+  h1 { font-size: 30pt; font-weight: 700; letter-spacing: -0.02em; }
+  h2 { font-size: 17pt; font-weight: 700; margin: 0 0 8pt; padding-top: 2pt; }
+  h3 { font-size: 12pt; font-weight: 600; margin: 14pt 0 5pt; }
+  h4 { font-size: 10.5pt; font-weight: 600; margin: 10pt 0 4pt; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 7pt; padding-left: 16pt; }
+  li { margin: 0 0 2.5pt; }
+  code { font-family: "SF Mono", Menlo, monospace; font-size: 8.3pt; background: var(--fill); border: 0.5pt solid var(--line); border-radius: 3pt; padding: 0 2.5pt; word-break: break-word; }
+  .page { page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .kicker { font-family: "Space Grotesk", sans-serif; font-size: 8pt; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); margin-bottom: 4pt; }
+  .lede { font-size: 11.5pt; color: var(--ink2); line-height: 1.5; }
+  .muted { color: var(--muted); }
+  .small { font-size: 8.6pt; }
+  table { width: 100%; border-collapse: collapse; margin: 4pt 0 10pt; font-size: 8.8pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
+  th { text-align: left; font-family: "Space Grotesk", sans-serif; font-weight: 600; font-size: 8.4pt; color: var(--ink2); border-bottom: 1pt solid var(--ink); padding: 4pt 5pt; vertical-align: bottom; }
+  td { border-bottom: 0.5pt solid var(--line); padding: 4pt 5pt; vertical-align: top; }
+  td:first-child { font-weight: 600; }
+  .tag { display: inline-block; font-size: 7.4pt; font-weight: 600; border-radius: 8pt; padding: 0.5pt 5pt; white-space: nowrap; }
+  .t-have { background: var(--greensoft); color: var(--green); }
+  .t-new { background: var(--ambersoft); color: var(--amber); }
+  .t-srv { background: var(--redsoft); color: var(--red); }
+  .note { border-left: 2.5pt solid var(--green); background: var(--fill); padding: 6pt 9pt; margin: 6pt 0 10pt; font-size: 9.2pt; }
+  .warn { border-left-color: var(--amber); }
+  .stop { border-left-color: var(--red); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10pt; }
+  .box { border: 0.75pt solid var(--line2); border-radius: 6pt; padding: 7pt 9pt; break-inside: avoid; }
+  .box h4 { margin-top: 0; }
+
+  /* cover */
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .mark { width: 34pt; height: 34pt; border-radius: 9pt; background: var(--teal); color: #F2F2EE; font-family: "Space Grotesk"; font-weight: 700; font-size: 20pt; display: flex; align-items: center; justify-content: center; }
+  .cover .meta { border-top: 1pt solid var(--ink); padding-top: 8pt; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; font-size: 9pt; }
+  .cover .meta b { display: block; font-family: "Space Grotesk"; font-size: 8pt; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); font-weight: 600; margin-bottom: 2pt; }
+
+  /* phone sketches */
+  .phones { display: flex; gap: 12pt; justify-content: space-between; margin: 6pt 0 8pt; }
+  .phone { width: 168pt; height: 330pt; border: 1.2pt solid var(--ink); border-radius: 18pt; padding: 10pt 8pt 8pt; position: relative; background: #fff; font-size: 7.2pt; line-height: 1.3; overflow: hidden; break-inside: avoid; }
+  .phone .cap { position: absolute; bottom: -1pt; left: 0; right: 0; }
+  .ph-title { font-family: "Space Grotesk"; font-weight: 700; font-size: 11pt; }
+  .ph-row { display: flex; align-items: center; justify-content: space-between; }
+  .chip { display: inline-block; border: 0.6pt solid var(--line2); border-radius: 8pt; padding: 1pt 5pt; font-size: 6.6pt; font-weight: 600; color: var(--ink2); background: #fff; margin: 0 1.5pt 2pt 0; white-space: nowrap; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chip.g { border-color: var(--green); color: var(--green); background: var(--greensoft); }
+  .rail { height: 16pt; border-bottom: 0.6pt solid var(--line); position: relative; margin: 4pt 0 2pt; }
+  .rail i { position: absolute; top: 3pt; height: 9pt; border-radius: 2.5pt; background: var(--line2); }
+  .rail i.h { background: transparent; border: 0.8pt solid var(--green); }
+  .rail i.n { background: #7d8285; }
+  .bucket { display: flex; align-items: center; gap: 6pt; border-top: 0.6pt solid var(--line); padding: 4pt 0; }
+  .bucket .n { font-family: "Space Grotesk"; font-weight: 700; font-size: 12pt; width: 14pt; }
+  .bucket .g { color: var(--green); }
+  .btn { background: var(--teal); color: #F2F2EE; border-radius: 7pt; text-align: center; font-weight: 600; padding: 5pt 0; font-size: 7.6pt; }
+  .navwrap { position: absolute; left: 7pt; right: 7pt; bottom: 7pt; display: flex; gap: 5pt; align-items: center; }
+  .pill { flex: 1; border: 0.7pt solid var(--line2); border-radius: 13pt; display: flex; justify-content: space-around; padding: 3.5pt 3pt; background: #fff; }
+  .pill span { font-size: 6pt; font-weight: 600; color: var(--muted); padding: 1.5pt 3.5pt; border-radius: 8pt; }
+  .pill span.on { background: var(--fill2); color: var(--ink); }
+  .circ { width: 22pt; height: 22pt; border-radius: 50%; border: 0.7pt solid var(--line2); display: flex; align-items: center; justify-content: center; background: #fff; font-size: 9pt; font-weight: 700; }
+  .fab { position: absolute; right: 7pt; bottom: 36pt; width: 22pt; height: 22pt; border-radius: 50%; background: var(--teal); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12pt; font-weight: 500; }
+  .sec { font-family: "Space Grotesk"; font-weight: 700; font-size: 7.8pt; margin: 6pt 0 2pt; display: flex; justify-content: space-between; }
+  .item { padding: 1.8pt 0 1.8pt 2pt; color: var(--ink2); }
+  .item b { color: var(--ink); }
+  .dot { display: inline-block; width: 5pt; height: 5pt; border-radius: 50%; background: var(--green); margin-right: 3pt; }
+  .av { display: inline-block; width: 8pt; height: 8pt; border-radius: 50%; background: var(--fill2); margin-right: 3pt; vertical-align: -1.5pt; }
+  .searchbar { border: 0.7pt solid var(--line2); border-radius: 9pt; padding: 3pt 6pt; color: var(--faint); margin: 3pt 0 4pt; }
+  .res { border-top: 0.6pt solid var(--line); padding: 3pt 0; }
+  .res .k { font-size: 5.8pt; font-weight: 700; letter-spacing: 0.08em; color: var(--faint); text-transform: uppercase; }
+  .topbtn { border: 0.6pt solid var(--line2); border-radius: 8pt; padding: 1pt 5pt; font-size: 6.4pt; font-weight: 600; margin-left: 3pt; }
+  .topbtn.g { border-color: var(--green); color: var(--green); }
+  .menu { position: absolute; right: 7pt; bottom: 62pt; width: 110pt; border: 0.7pt solid var(--line2); border-radius: 8pt; background: #fff; padding: 3pt 0; box-shadow: 0 2pt 8pt rgba(0,0,0,.08); }
+  .menu div { padding: 2.6pt 7pt; }
+  .dim { position: absolute; inset: 0; background: rgba(22,25,27,.18); }
+  .label { text-align: center; font-family: "Space Grotesk"; font-weight: 600; font-size: 8.5pt; margin-top: 4pt; }
+
+  /* phase timeline */
+  .timeline { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5pt; margin: 6pt 0 10pt; }
+  .timeline div { border-top: 3pt solid var(--ink); padding-top: 4pt; font-size: 8pt; }
+  .timeline div b { font-family: "Space Grotesk"; font-size: 10pt; display: block; }
+  .timeline div.srv { border-top-color: var(--red); }
+  .timeline div.mix { border-top-color: var(--amber); }
+
+  .arch { display: grid; grid-template-columns: 1fr 22pt 1.2fr 22pt 1fr; align-items: center; margin: 6pt 0 10pt; }
+  .arch .b { border: 0.9pt solid var(--ink); border-radius: 6pt; padding: 6pt 8pt; font-size: 8.4pt; }
+  .arch .b.new { border-style: dashed; border-color: var(--red); }
+  .arch .arrow { text-align: center; font-size: 13pt; color: var(--faint); }
+  .phase-head { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1pt solid var(--ink); padding-bottom: 3pt; margin: 12pt 0 6pt; break-after: avoid; }
+  .phase-head h3 { margin: 0; font-size: 13pt; }
+  .phase-head .est { font-family: "Space Grotesk"; font-weight: 600; font-size: 9pt; color: var(--ink2); }
+  .phase { break-inside: avoid; }
+  table.tight { font-size: 7.9pt; }
+  table.tight td, table.tight th { padding: 2.6pt 4pt; }
+  table.tight code { font-size: 7.2pt; padding: 0 1.5pt; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="page cover">
+  <div>
+    <div class="mark">F</div>
+  </div>
+  <div>
+    <div class="kicker">Plan · writing only · no app code changed</div>
+    <h1>Flow mobile,<br>in the Perch design</h1>
+    <p class="lede" style="margin-top:12pt; max-width: 145mm;">
+      How we turn the Flow app (our rebrand of the upstream Mattermost mobile app, v2.46.2) into the
+      Perch-style design, one TestFlight build at a time. First we ship plain Flow. Then we change the
+      bottom bar, the Messages tab, the Home page, Search, and the AI cards, in that order.
+    </p>
+  </div>
+  <div class="meta">
+    <div><b>Repo</b>flow-mobile, branch <code>flow</code><br>expo-router, React Native</div>
+    <div><b>Design source</b>perch-app.html + PERCH-design-spec.md<br>with six changes from Salem (page 2)</div>
+    <div><b>Date</b>8 December 2026<br>Estimates: one developer, ±30 %</div>
+  </div>
+</section>
+
+<!-- ============ 1. WHERE WE ARE + CHANGES ============ -->
+<section class="page">
+  <div class="kicker">1 · Starting point</div>
+  <h2>Where we are</h2>
+  <table>
+    <tr><th style="width:24%">Part</th><th>State today</th></tr>
+    <tr><td>Flow server</td><td>Upstream Mattermost Team Edition server in a Docker image on Railway (<code>flow-production-73eef2a2.up.railway.app</code>). It holds users, teams, channels, DMs, threads, files and search.</td></tr>
+    <tr><td>Flow mobile</td><td><code>/Users/salem/Documents/work/flow-mobile</code>, branch <code>flow</code>. One commit on top of upstream v2.46.2: name "Flow", Flow icons and splash, locked to the Flow server, <code>flowauth://</code> SSO scheme, telemetry off. Bundle id is a placeholder (<code>ae.eightysixcode.flow</code>); <code>scripts/flow-set-bundle-id.sh</code> changes it in one step.</td></tr>
+    <tr><td>Build</td><td><code>eas.json</code> has <code>testflight</code>, <code>production</code> and <code>android-apk</code> profiles. No build has gone to TestFlight yet.</td></tr>
+    <tr><td>Push</td><td><b>Not set up.</b> Upstream sends pushes through Mattermost's hosted push proxy, which only knows Mattermost's own app. A rebranded app needs its own push proxy and its own APNs key.</td></tr>
+    <tr><td>UI</td><td>Stock upstream UI: tabs Home (channel list) · Search · Mentions · Saved · Account.</td></tr>
+    <tr><td>Earlier notes</td><td><code>perche/docs/FLOW_MOBILE_PERCH_UI_PLAN.md</code>: the theme object, the Catch up deck data sources and the gesture rules. This plan reuses them. The six changes below override that file where they disagree.</td></tr>
+  </table>
+
+  <h2 style="margin-top:14pt">The six changes to the Perch design</h2>
+  <p class="muted">The Perch prototype has a pill bar <b>Today · Running · Owed · Calendar</b> and a separate <b>+</b>. For Flow, Salem asked for these changes.</p>
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:30%">Change</th><th>What it means in the app</th></tr>
+    <tr><td>0</td><td>Plain Flow on TestFlight first</td><td>Ship the stock UI, rebranded, with working push. The redesign follows in phases, each one a TestFlight build.</td></tr>
+    <tr><td>1</td><td>Home = Perch's Today</td><td>Calendar rail at the top, then the rows <b>Needs you · Heads up · Marketing and alerts · No action</b>, then <b>Catch up</b> (the swipe deck).</td></tr>
+    <tr><td>2</td><td>Running tab → Messages</td><td>A Messages tab holds all messaging: Threads, a Priority section, Starred, Channels, Direct messages. It merges Flow's sidebar and Slack's Home sections.</td></tr>
+    <tr><td>3</td><td>Running moves to the top</td><td>A <b>Running</b> button at the top right of Home, beside <b>Read</b>. It opens the AI work list as a pop-up.</td></tr>
+    <tr><td>4</td><td>The last "+" becomes Search</td><td>A round Search button at the right end of the bar. Search covers messages, tasks and everything the AI did, with filter chips, and searches inside message text.</td></tr>
+    <tr><td>5</td><td>"+" floats above Search</td><td>As in Slack mobile: a round <b>+</b> above the Search button. It opens New message · New DM · New channel · New task · Ask Flow.</td></tr>
+  </table>
+  <div class="note">
+    <b>One good fact for the whole plan.</b> The Perch spec says the one thing to verify first is a thread key on every item.
+    Flow already has one: every post carries <code>channel_id</code> and <code>root_id</code>. Grouping by thread works from day one for Flow messages.
+  </div>
+</section>
+
+<!-- ============ 2. TARGET SCREENS (sketches) ============ -->
+<section class="page">
+  <div class="kicker">2 · Target</div>
+  <h2>The target screens</h2>
+  <p class="muted">Simple layout sketches. Spacing, colour and type follow <code>perch-app.html</code>. Recommended bar: <b>Home · Messages · Activity · Tasks</b> in the pill, Search as its own circle, + above it (open question 1).</p>
+
+  <div class="phones">
+    <!-- HOME -->
+    <div>
+      <div class="phone">
+        <div class="ph-row"><span><span class="av"></span><span class="ph-title">Today</span></span><span><span class="topbtn g">Running 2</span><span class="topbtn">Read 9</span></span></div>
+        <div class="muted" style="margin-top:4pt;font-size:6.2pt;font-weight:600">TUESDAY, DECEMBER 8</div>
+        <div class="rail"><i style="left:8%;width:9%"></i><i class="n" style="left:22%;width:8%"></i><i style="left:45%;width:8%"></i><i class="h" style="left:63%;width:10%"></i></div>
+        <div class="ph-row muted" style="font-size:5.6pt"><span>8 AM</span><span>12:30</span><span>4:30</span><span>9 PM</span></div>
+        <div style="border:0.7pt solid var(--green);background:var(--greensoft);color:var(--green);border-radius:6pt;padding:3pt 5pt;margin:4pt 0 3pt;font-weight:600"><span class="dot"></span>2 meeting invites waiting ›</div>
+        <div class="bucket" style="align-items:flex-start"><span class="n g">5</span><div><b style="color:var(--green)">Needs you</b><br><span class="chip">MM Muhammad</span><span class="chip">NR Nadia</span><span class="chip">SA Sara</span></div></div>
+        <div class="bucket"><span class="n">3</span><b>Heads up</b></div>
+        <div class="bucket" style="color:var(--muted)"><span class="n">5</span>Marketing and alerts</div>
+        <div class="bucket"><span class="n">1</span><b>No action</b></div>
+        <div style="margin:3pt 0 5pt"><span class="chip">#channels 6</span><span class="chip">DMs 3</span><span class="chip">Threads 2</span><span class="chip">Tasks 1</span></div>
+        <div class="btn">Catch up</div>
+        <div class="fab">+</div>
+        <div class="navwrap"><div class="pill"><span class="on">Home</span><span>Messages</span><span>Activity</span><span>Tasks</span></div><div class="circ">⌕</div></div>
+      </div>
+      <div class="label">Home (P3)</div>
+    </div>
+
+    <!-- MESSAGES -->
+    <div>
+      <div class="phone">
+        <div class="ph-row"><span class="ph-title">Messages</span><span class="topbtn">Unreads</span></div>
+        <div class="searchbar">Find a channel or person</div>
+        <div class="item"><b>Threads</b> <span class="muted">· 2 new</span></div>
+        <div class="item"><b>Saved</b> <span class="muted">· 4</span></div>
+        <div class="sec"><span>Priority</span><span class="muted">⌃</span></div>
+        <div class="item"><span class="av"></span><b>Abey M.</b></div>
+        <div class="item"><span class="av"></span><b>Lateefa K.</b> <span class="muted">· 2</span></div>
+        <div class="item"><span class="av"></span>Muhammad</div>
+        <div class="sec"><span>Starred</span><span class="muted">⌄</span></div>
+        <div class="sec"><span>Channels</span><span class="muted">+ ⌃</span></div>
+        <div class="item"><b># 86-code-design</b></div>
+        <div class="item"># off-topic</div>
+        <div class="item"># town-square</div>
+        <div class="sec"><span>Direct messages</span><span class="muted">+ ⌃</span></div>
+        <div class="item"><span class="av"></span>Nadia Rahman</div>
+        <div class="item"><span class="av"></span>Sara, Abhinav</div>
+        <div class="fab">+</div>
+        <div class="navwrap"><div class="pill"><span>Home</span><span class="on">Messages</span><span>Activity</span><span>Tasks</span></div><div class="circ">⌕</div></div>
+      </div>
+      <div class="label">Messages (P2)</div>
+    </div>
+
+    <!-- SEARCH -->
+    <div>
+      <div class="phone">
+        <div class="ph-title">Search</div>
+        <div class="searchbar" style="color:var(--ink)">rollback plan|</div>
+        <div><span class="chip on">All</span><span class="chip">Messages</span><span class="chip">Files</span><span class="chip">Tasks</span><span class="chip">AI</span><span class="chip">People</span></div>
+        <div class="muted" style="font-size:6pt;margin:2pt 0 3pt">from: · in: · before: · after: · on:</div>
+        <div class="res"><div class="k">Message · #86-code-website</div><b>Lateefa K.</b> The <u>rollback plan</u> for payments is in the doc…</div>
+        <div class="res"><div class="k">Message · DM</div><b>Muhammad</b> Can you send the <u>rollback plan</u> today?</div>
+        <div class="res"><div class="k">Task · due Thu</div><b>Write rollback plan</b> · assigned to you</div>
+        <div class="res"><div class="k">AI · sent 2h ago</div><b>Reply to Muhammad</b> "Rollback plan is attached…"</div>
+        <div class="res"><div class="k">File</div><b>rollback-plan-v2.pdf</b> · #86-code-website</div>
+        <div class="fab">+</div>
+        <div class="navwrap"><div class="pill"><span>Home</span><span>Messages</span><span>Activity</span><span>Tasks</span></div><div class="circ" style="background:var(--ink);color:#fff;border-color:var(--ink)">⌕</div></div>
+      </div>
+      <div class="label">Search (P4)</div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:4pt">
+    <div class="phones" style="justify-content:flex-start;gap:12pt;margin:0">
+      <div>
+        <div class="phone" style="height:200pt;width:168pt">
+          <div class="ph-title">Messages</div>
+          <div class="item"><b>Threads</b></div><div class="item">…</div>
+          <div class="dim"></div>
+          <div class="menu" style="bottom:42pt">
+            <div><b>New message</b></div><div>New direct message</div><div>New channel</div><div>Browse channels</div><div>New task</div><div style="color:var(--green);font-weight:600">Ask Flow</div>
+          </div>
+          <div class="fab" style="bottom:20pt">×</div>
+        </div>
+        <div class="label">Floating + open (P1, Ask in P5)</div>
+      </div>
+    </div>
+    <div>
+      <h4>Rules carried over from the Perch spec</h4>
+      <ul class="small">
+        <li><b>"Go somewhere" and "start something" are separate objects.</b> Tabs live in the pill. Search and + are circles outside it.</li>
+        <li><b>+ and Search step aside when the keyboard is up</b> (spec §4: the Ask pill does the same).</li>
+        <li><b>Every list reserves space under its content</b> so the bar and the + never cover the last row.</li>
+        <li><b>Colour means state, never source.</b> Green = act here. Sources are told apart by icon.</li>
+        <li><b>The bar hides inside the deck.</b> The card is the screen.</li>
+        <li><b>Swipes never write to other people.</b> Right = mark read, left = later. Acting needs words, in the card's composer.</li>
+        <li><b>Empty rows disappear</b> on Home (spec §16). Marketing is a quiet drawer and is not in Catch up.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. SCREEN MAP ============ -->
+<section class="page">
+  <div class="kicker">3 · Screen map</div>
+  <h2>Each target screen against the current screen</h2>
+  <p class="muted">New code goes in <code>app/flow/**</code> and in new route files. Upstream files change only where a hook is needed. Keep a list of touched upstream files in <code>app/flow/UPSTREAM_TOUCHES.md</code> so each upstream merge is a short, known list of conflicts.</p>
+  <table class="tight">
+    <tr><th style="width:15%">Target</th><th style="width:22%">Replaces / reuses</th><th style="width:33%">Upstream files that change</th><th>New code (<code>app/flow/…</code>)</th></tr>
+    <tr><td>Theme + fonts</td><td>Built-in themes (denim, onyx…)</td><td><code>app/constants/preferences.ts</code>, <code>types/api/preferences.d.ts</code>, <code>app/utils/theme/index.ts</code>, <code>app/context/theme/index.tsx</code>, <code>app/utils/typography.ts</code>, font files in iOS and Android bundles, iOS share-extension colour set</td><td><code>theme/perch.ts</code> (Perch Light / Dark, 6-digit hex only)</td></tr>
+    <tr><td>Bottom bar</td><td><code>app/screens/home/tab_bar/*</code> (not edited)</td><td><code>app/routes/(authenticated)/(home)/_layout.tsx</code>: new <code>tabBar=</code>, tab list. <code>app/constants/view.ts</code> <code>BOTTOM_TAB_HEIGHT</code></td><td><code>tab_bar/flow_tab_bar.tsx</code>, <code>tab_bar/search_button.tsx</code>, <code>tab_bar/plus_fab.tsx</code>, <code>tab_bar/plus_menu.tsx</code></td></tr>
+    <tr><td>Home (Today)</td><td>Home tab = channel list today</td><td><code>(home)/index.tsx</code> redirect target; <code>_layout.tsx</code> adds the screen</td><td>New route <code>(home)/today.tsx</code> → <code>today/</code> (header, rail, buckets, platform chips), <code>catch_up/</code> (deck, card, swipe, queries)</td></tr>
+    <tr><td>Messages</td><td><code>home/channel_list/</code> and <code>categories_list/</code> (reused)</td><td><code>categories_list/categories/categories.tsx</code> (render hook for the top rows), header (title, no team menu on phone)</td><td><code>messages/messages_header.tsx</code>, <code>messages/top_rows.tsx</code> (Threads, Saved), <code>messages/priority_section.tsx</code></td></tr>
+    <tr><td>Threads</td><td><code>app/screens/global_threads/</code></td><td>none, it opens from a row</td><td>Style only (theme)</td></tr>
+    <tr><td>Activity</td><td><code>home/recent_mentions/</code></td><td><code>_layout.tsx</code> shows it as a tab</td><td>Later: merge mentions, reactions to you, and thread replies into one feed</td></tr>
+    <tr><td>Saved</td><td><code>home/saved_messages/</code></td><td><code>_layout.tsx</code> (no longer a tab)</td><td>Row in Messages; filter in Search</td></tr>
+    <tr><td>Search</td><td><code>home/search/</code> (initial, modifiers, results, post_results)</td><td><code>search/results/results.tsx</code> (add result kinds), <code>results/header.tsx</code> (filter chips)</td><td><code>search/filter_chips.tsx</code>, <code>search/task_results.tsx</code>, <code>search/ai_results.tsx</code>, <code>search/flow_search_client.ts</code></td></tr>
+    <tr><td>Floating +</td><td><code>categories_list/header/plus_menu/</code></td><td>none, reuse its actions</td><td><code>tab_bar/plus_menu.tsx</code> calls the same create-channel and DM screens</td></tr>
+    <tr><td>Account</td><td><code>home/account/</code> tab</td><td><code>_layout.tsx</code> (no longer a tab)</td><td>Avatar at the top left of Home opens it</td></tr>
+    <tr><td>Running (top)</td><td>nothing upstream</td><td>none</td><td><code>running/running_button.tsx</code>, <code>running/running_popup.tsx</code>, <code>running/plan_card.tsx</code></td></tr>
+    <tr><td>Tasks tab</td><td>nothing upstream (Playbooks checklists are near, but licensed and different)</td><td><code>_layout.tsx</code></td><td><code>tasks/</code> (You owe · Owed to you · Tasks, from Perch's Owed)</td></tr>
+    <tr><td>Calendar</td><td>nothing upstream</td><td>none</td><td><code>calendar/</code> (rail on Home, agenda pop-up, RSVP with two-tap confirm)</td></tr>
+    <tr><td>Channel, thread</td><td><code>app/screens/channel/</code>, <code>app/screens/thread/</code>, <code>post_list/</code>, <code>post_draft/</code></td><td>Style only in this plan. Deeper restyle is "later" (earlier notes, Phase C)</td><td>—</td></tr>
+  </table>
+  <div class="note warn"><b>Why <code>app/flow/**</code>.</b> Every edited upstream file can conflict on the next upstream update. A new folder never conflicts. The bottom bar is the best example: upstream lets us pass our own component to <code>tabBar=</code>, so upstream's tab bar files stay untouched.</div>
+</section>
+
+<!-- ============ 4. PHASES OVERVIEW ============ -->
+<section class="page">
+  <div class="kicker">4 · Phases</div>
+  <h2>Six phases, six TestFlight builds</h2>
+  <div class="timeline">
+    <div><b>P0</b>Plain Flow<br>1 week</div>
+    <div><b>P1</b>Look + bar<br>1.5–2 weeks</div>
+    <div><b>P2</b>Messages<br>1.5–2 weeks</div>
+    <div class="mix"><b>P3</b>Home<br>4–6 weeks</div>
+    <div class="mix"><b>P4</b>Search<br>2–3 weeks</div>
+    <div class="srv"><b>P5</b>Running + AI<br>6–8 weeks</div>
+  </div>
+  <p class="small muted">Black = phone work only. Amber = phone work plus some server work. Red = mostly server work. Total ≈ 16–22 weeks for one developer. P3's server part can start in parallel with P1–P2 if a second person is free.</p>
+
+  <table>
+    <tr><th style="width:7%">Phase</th><th style="width:30%">Scope</th><th style="width:27%">What ships to TestFlight</th><th style="width:20%">Server work</th><th>Estimate</th></tr>
+    <tr><td>P0</td><td>Final bundle id, Apple team, EAS credentials, push proxy + APNs, build and submit.</td><td>Flow with the stock UI. Log in, channels, DMs, push.</td><td><span class="tag t-srv">server</span> Push proxy on Railway, server push setting</td><td>4–5 days + Apple beta review (1–2 days, external testers only)</td></tr>
+    <tr><td>P1</td><td>Perch theme and fonts. New bar: pill (Home · Messages · Activity) + Search circle + floating +. Home temporarily shows the channel list.</td><td>Flow looks like Perch. Search and + work, using upstream screens.</td><td><span class="tag t-have">none</span> (set the server's default theme)</td><td>7–10 days</td></tr>
+    <tr><td>P2</td><td>Messages tab: Threads and Saved rows, Priority, Starred, Channels (+), Direct messages (+), custom sections.</td><td>Messages tab in the target layout. Home tab now free for P3.</td><td><span class="tag t-have">none</span></td><td>7–10 days</td></tr>
+    <tr><td>P3</td><td>Home: header (avatar · Today · Running · Read), calendar rail, bucket rows, platform chips, Catch up deck. Rows from rules first, model later.</td><td>P3a: Home with rule-based buckets and the deck. P3b: calendar rail and model buckets.</td><td><span class="tag t-new">P3a none</span> <span class="tag t-srv">P3b sidecar</span> calendar + classifier</td><td>P3a 12–15 days; P3b 8–12 days server + 4–5 days phone</td></tr>
+    <tr><td>P4</td><td>One Search: All · Messages · Files · Tasks · AI · People, with modifiers.</td><td>Search across messages and files first; Tasks and AI appear when the sidecar has them.</td><td><span class="tag t-srv">sidecar</span> search endpoint over tasks + AI cards</td><td>6–8 days phone + 3–5 days server</td></tr>
+    <tr><td>P5</td><td>Running at the top, plan cards, Ask Flow, Tasks tab (You owe · Owed to you · Tasks).</td><td>The AI layer: ask, see plans, approve sends, track tasks.</td><td><span class="tag t-srv">sidecar</span> the agent, plan cards, writes, loops</td><td>3–5 weeks server + 2–3 weeks phone</td></tr>
+  </table>
+
+  <div class="note"><b>Why this order.</b> P1 and P2 need no server work and change what people see every day, so they ship fast and safely. P3 is split so that the deck (the core of the design) ships on Flow data alone, before any model or calendar exists. Search comes before Running because its message half needs no server work, and its Tasks and AI halves get real data only when P5's store exists. If AI is the top priority, P5's server work can start right after P0.</div>
+  <div class="note warn"><b>One change from the brief's grouping.</b> The brief put the new bottom bar in P1 and the Messages tab in P2. That stays. But "Running at the top" moves with the AI work (P5), not with the bar, because there is nothing to put in it before the agent exists. In P1–P4 the Running button is hidden, not empty.</div>
+</section>
+
+<!-- ============ 5. P0, P1, P2 detail ============ -->
+<section class="page">
+  <div class="kicker">5 · Phase detail</div>
+  <h2>P0 to P2: phone work, little or no server work</h2>
+
+  <div class="phase">
+    <div class="phase-head"><h3>P0 · Plain Flow on TestFlight</h3><span class="est">4–5 days + review</span></div>
+    <ol>
+      <li>Choose the final bundle id and Apple team. Run <code>scripts/flow-set-bundle-id.sh</code>.</li>
+      <li>Create the App Store Connect record "Flow" (the name can be taken; have a second choice ready).</li>
+      <li>Let EAS create the certificates and profiles for the app, the share extension and the notification service extension, with the App Group.</li>
+      <li>Push: run <b>mattermost-push-proxy</b> as a new Railway service. Give it an APNs <code>.p8</code> key for the Flow bundle id (and an FCM key for Android). Set the Flow server's <code>PushNotificationServer</code> to its URL.</li>
+      <li><code>eas build --profile testflight -p ios</code>, then <code>eas submit --profile testflight</code>.</li>
+      <li>Test on a real iPhone: login (including SSO back to <code>flowauth://</code>), a DM, a push with the app closed, opening the push, share from Photos.</li>
+    </ol>
+    <p class="small muted">Ships: build 1, stock UI. Internal testers (up to 100, in the Apple team) need no review. External testers need one beta review.</p>
+  </div>
+
+  <div class="phase">
+    <div class="phase-head"><h3>P1 · Theme, fonts and the new bar</h3><span class="est">7–10 days</span></div>
+    <ul>
+      <li><b>Theme.</b> Add Perch Light and Perch Dark as built-in themes (values in the earlier notes, §2.2). Make them the default. Every value is 6-digit hex, because upstream runs <code>changeOpacity()</code> on them. The theme alone moves about 60 % of the look.</li>
+      <li><b>Fonts.</b> Upstream has two families in <code>typography.ts</code>: Heading and Body. Map Heading → Space Grotesk and Body → Inter (open question 7). Grep for hard-coded <code>OpenSans</code> and <code>Metropolis</code> afterwards.</li>
+      <li><b>Bar.</b> New <code>app/flow/tab_bar/flow_tab_bar.tsx</code> passed to <code>tabBar=</code>. A floating pill with the tabs and a sliding pane (spec §24; drag-to-switch can wait). Search is a separate circle at the right. The + floats above Search.</li>
+      <li><b>Tabs in P1.</b> Home (channel list until P3) · Messages (channel list) · Activity (recent mentions). Saved and Account leave the bar: Account opens from the avatar at the top left; Saved becomes a row in Messages in P2.</li>
+      <li><b>+ menu.</b> Reuse the actions of upstream's <code>plus_menu</code>: new DM, new channel, browse channels. "New message" opens a picker, then the channel.</li>
+      <li><b>Hide rules.</b> The bar and the + hide when the keyboard is up and inside a channel or thread, as upstream does today.</li>
+    </ul>
+    <p class="small muted">Ships: Flow in Perch's colours with the new bar. Nothing else moves.</p>
+  </div>
+
+  <div class="phase">
+    <div class="phase-head"><h3>P2 · The Messages tab</h3><span class="est">7–10 days</span></div>
+    <ul>
+      <li><b>Top rows.</b> Threads (opens the upstream global threads screen) and Saved, each with a count.</li>
+      <li><b>Priority.</b> New. Recommended: DMs and channels with unread mentions, newest first, plus people you pin. Computed on the phone from the local database (open question 2).</li>
+      <li><b>Starred = the upstream Favorites category</b>, renamed. It is already stored on the server per user, so it syncs with the web app.</li>
+      <li><b>Channels</b> with a + (create or browse), <b>Direct messages</b> with a + (new DM). Custom categories stay and show below them.</li>
+      <li><b>Style.</b> Section headers in Space Grotesk, chevrons at the right, unread rows bold, counts in green. No coloured rows.</li>
+      <li><b>Reuse.</b> The upstream categories list stays; we add one render hook for the top rows and replace the header. Unread filter stays in the header.</li>
+    </ul>
+    <p class="small muted">Ships: Messages in the target layout. Flow is now a good chat app in the new look, before any AI.</p>
+  </div>
+</section>
+
+<!-- ============ 6. P3 detail ============ -->
+<section class="page">
+  <div class="kicker">5 · Phase detail</div>
+  <h2>P3: the Home page</h2>
+  <div class="grid2">
+    <div>
+      <h4>P3a · Home on Flow data only (12–15 days)</h4>
+      <ul class="small">
+        <li><b>Header.</b> Avatar · "Today" · Read (count). Running joins in P5.</li>
+        <li><b>Rows by rules.</b> The Perch ladder (spec §7), first match wins, applied to Flow conversations:
+          <ul>
+            <li>DM to you, unread → <b>Needs you</b></li>
+            <li>@mention of you, unread → <b>Needs you</b></li>
+            <li>Reply in a thread you follow → <b>Heads up</b></li>
+            <li>Unread channel post, no mention → <b>Heads up</b></li>
+            <li>Bot, webhook or system post → <b>Marketing and alerts</b> or <b>No action</b></li>
+            <li>Newest post is yours → never Needs you</li>
+          </ul></li>
+        <li><b>Default is Heads up, never Needs you.</b> A wrong "Needs you" makes the number a lie.</li>
+        <li><b>Platform chips</b> become kind chips: Channels · DMs · Threads. Each opens a deck of that kind.</li>
+        <li><b>Catch up deck.</b> Built as in the earlier notes §3: one card per unread channel, DM, GM or thread; swipe right = <code>markChannelAsRead</code> / <code>markThreadAsRead</code>; swipe left = back of the deck; undo; reply in the card posts with <code>createPost</code>; snapshot once when the deck opens. Gesture Handler + Reanimated, already in the app.</li>
+        <li><b>Read</b> opens a list of conversations read today.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>P3b · Calendar rail and model buckets</h4>
+      <ul class="small">
+        <li><b>Calendar rail.</b> Today's events as a track, 8 AM to 9 PM, wider only if the day runs outside it. Unanswered invites are hollow with a "?" pin. Tapping a block names it in place. Below: "N meeting invites waiting".</li>
+        <li><b>Calendar pop-up.</b> Eight-day strip, invitations drawer, agenda with free time. RSVP is a two-tap confirm on the card.</li>
+        <li><b>Data.</b> Flow has no calendar. The sidecar connects each user's Google (or Microsoft) calendar with OAuth and serves <code>GET /calendar?days=8</code> and <code>POST /calendar/rsvp</code>. See section 6.</li>
+        <li><b>Model buckets.</b> The rules cover most items. The rest (rule 10) goes to the sidecar's classifier, once per new post in a thread, and the bucket is <b>stored</b>, never recomputed on render. Shadow mode first: label, show, hide nothing.</li>
+        <li><b>Suggestion face.</b> The same model call writes the card's "What it needs from you" line, so the line and the row cannot disagree.</li>
+      </ul>
+      <div class="note warn small"><b>If calendar or model is late,</b> P3a still ships. The rail is hidden, not empty, until the calendar is connected.</div>
+    </div>
+  </div>
+
+  <h3>Home data, item by item</h3>
+  <table>
+    <tr><th style="width:26%">Home element</th><th style="width:15%">Status</th><th>Source</th></tr>
+    <tr><td>Unread channels, DMs, GMs</td><td><span class="tag t-have">exists</span></td><td>Local WatermelonDB: <code>MY_CHANNEL</code> (<code>is_unread</code>, <code>mentions_count</code>, <code>last_viewed_at</code>), <code>CHANNEL</code>; muted from <code>notify_props.mark_unread</code></td></tr>
+    <tr><td>Unread threads</td><td><span class="tag t-have">exists</span></td><td><code>queryThreads(… onlyUnreads)</code>, with collapsed reply threads on</td></tr>
+    <tr><td>Thread key / grouping</td><td><span class="tag t-have">exists</span></td><td><code>channel_id</code> + <code>root_id</code> on every post</td></tr>
+    <tr><td>Mark read / unread</td><td><span class="tag t-have">exists</span></td><td><code>markChannelAsRead</code>, <code>markPostAsUnread</code>, <code>markThreadAsRead/Unread</code></td></tr>
+    <tr><td>Rule buckets</td><td><span class="tag t-new">new, phone</span></td><td><code>app/flow/today/buckets.ts</code>, plain conditionals, with Jest tests</td></tr>
+    <tr><td>"Needs you" people chips</td><td><span class="tag t-new">new, phone</span></td><td>Senders of the Needs you items, everyone named, no "+2"</td></tr>
+    <tr><td>Model buckets + suggestion</td><td><span class="tag t-srv">server</span></td><td>Sidecar classifier, stored per user per thread</td></tr>
+    <tr><td>Calendar rail, invites, RSVP</td><td><span class="tag t-srv">server</span></td><td>Sidecar + Google / Microsoft calendar OAuth per user</td></tr>
+    <tr><td>Marketing and alerts drawer</td><td><span class="tag t-new">new, phone</span></td><td>Bot and webhook posts (<code>from_bot</code>, <code>from_webhook</code> props) by rule; model later</td></tr>
+  </table>
+</section>
+
+<!-- ============ 7. P4 + P5 ============ -->
+<section class="page">
+  <div class="kicker">5 · Phase detail</div>
+  <h2>P4 and P5: Search, Running and the AI layer</h2>
+
+  <div class="phase">
+    <div class="phase-head"><h3>P4 · One Search</h3><span class="est">6–8 days phone + 3–5 days server</span></div>
+    <ul>
+      <li><b>Entry.</b> The Search circle opens a full screen with the box focused and the keyboard up. Recent searches below the box (upstream has them).</li>
+      <li><b>Filter chips.</b> All · Messages · Files · Tasks · AI · People. One chip at a time; All mixes results, newest first, each with a kind label.</li>
+      <li><b>Messages and files</b> use the server's existing search (<code>searchPosts</code>, file search). It searches inside message text and supports <code>from:</code> <code>in:</code> <code>before:</code> <code>after:</code> <code>on:</code>; upstream's modifiers UI is reused.</li>
+      <li><b>People and channels</b> come from the local database.</li>
+      <li><b>Tasks and AI</b> come from one new sidecar endpoint: <code>GET /search?q=&amp;kind=tasks|ai</code>. "AI" means every plan card, chat and action the assistant ran for you: what it proposed, what was sent, to whom.</li>
+      <li><b>Opening a result</b> goes to the message in its channel (permalink), the task pop-up, or the plan card.</li>
+    </ul>
+    <div class="note warn small"><b>Search quality.</b> The server's default search is database full-text search. It misses partial words and some languages. If that is not good enough, the server can use a search engine (Bleve, or OpenSearch / Elasticsearch, which are licensed features). Check this in P1 with real data.</div>
+  </div>
+
+  <div class="phase">
+    <div class="phase-head"><h3>P5 · Running at the top, AI and task cards</h3><span class="est">3–5 weeks server + 2–3 weeks phone</span></div>
+    <div class="grid2">
+      <ul class="small">
+        <li><b>Running button</b> at the top right of Home, beside Read, with a count. Green only when something waits on you.</li>
+        <li><b>Running pop-up.</b> Two groups: <b>Waiting on you</b>, then <b>Running</b>; tabs Running · Completed · Chats. Rows use the alert-card skeleton: kind line, state pill, target, one-line preview, need line.</li>
+        <li><b>Plan card.</b> Every write the AI wants to make (post, DM, task, RSVP, event) is a plan card. It names the action, the target and the text, and waits for Send. "Send without asking me" is a per-card tick, off by default.</li>
+        <li><b>Ask Flow</b> in the + menu and in each card's composer. A chat is a draft until the first message.</li>
+      </ul>
+      <ul class="small">
+        <li><b>Tasks tab</b> (Perch's Owed): You owe · Owed to you · Tasks. The badge counts only what is late.</li>
+        <li><b>New task</b> in the + menu takes a sentence, not a form, and returns a plan card.</li>
+        <li><b>Writes</b> go through the Flow server API as the user, so they look like normal Flow posts. The sidecar never posts without an approved plan card.</li>
+        <li><b>Search</b> gets its Tasks and AI results from the same store.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Data per phase: what exists and what is new</h3>
+  <table>
+    <tr><th style="width:9%">Phase</th><th style="width:40%">Exists in the Flow server today</th><th>New</th></tr>
+    <tr><td>P0</td><td>Everything chat: users, channels, DMs, threads, files, search, mentions, saved</td><td><span class="tag t-srv">server</span> push proxy + APNs/FCM keys</td></tr>
+    <tr><td>P1</td><td>Theme preference per user (server-stored)</td><td>Theme values; server default theme setting</td></tr>
+    <tr><td>P2</td><td>Sidebar categories incl. Favorites and custom ones, unread state, mentions, saved</td><td><span class="tag t-new">phone</span> Priority section rules (and pins, if chosen)</td></tr>
+    <tr><td>P3</td><td>Unread channels and threads, thread keys, read/unread calls, post props for bots</td><td><span class="tag t-new">phone</span> rule buckets · <span class="tag t-srv">server</span> calendar, classifier, stored buckets, suggestions</td></tr>
+    <tr><td>P4</td><td>Post and file search with modifiers</td><td><span class="tag t-srv">server</span> search over tasks and AI cards</td></tr>
+    <tr><td>P5</td><td>Bots, posting as the user, the Agents plugin screens in the app (licence to check)</td><td><span class="tag t-srv">server</span> agent, plan cards, task store, open loops, per-user history</td></tr>
+  </table>
+</section>
+
+<!-- ============ 8. SERVER ============ -->
+<section class="page">
+  <div class="kicker">6 · Server side</div>
+  <h2>The server work, honestly</h2>
+  <p>P0 to P2 and P3a need no new server code. Everything after that needs a service that the Flow server does not have: calendar access, a classifier, a task store, an agent and a store of AI actions. Perch does all of this today, but for one person.</p>
+
+  <div class="arch">
+    <div class="b"><b>Flow app</b><br><span class="small muted">phone</span></div>
+    <div class="arrow">⇄</div>
+    <div class="b"><b>Flow server</b> (on Railway)<br><span class="small muted">chat, users, search, push via push proxy</span></div>
+    <div class="arrow">⇄</div>
+    <div class="b new"><b>Flow AI sidecar</b> (new, Railway)<br><span class="small muted">calendar · buckets · tasks · agent · AI history</span></div>
+  </div>
+  <p class="small muted" style="margin-top:-4pt">The phone talks to both. The sidecar reads Flow through its REST API and WebSocket with a bot account, and writes as the user only after an approved plan card.</p>
+
+  <h3>Two ways to build it</h3>
+  <table>
+    <tr><th style="width:18%"></th><th style="width:41%">A · Sidecar service (recommended)</th><th>B · Server plugin</th></tr>
+    <tr><td>What</td><td>A separate service (Python, FastAPI) on Railway, with its own database</td><td>A Go plugin that runs inside the Flow server, with the server's key-value store</td></tr>
+    <tr><td>Reuse</td><td>Much of Perch's server: triage ladder, classifier calls, plan cards, Owed, calendar code</td><td>Little. Perch's logic must be rewritten in Go</td></tr>
+    <tr><td>Auth</td><td>The phone sends its Flow session token; the sidecar checks it with <code>GET /api/v4/users/me</code></td><td>Free: the plugin sees the logged-in user</td></tr>
+    <tr><td>Events</td><td>Subscribe to the Flow WebSocket as a bot, or outgoing webhooks</td><td>Server hooks, e.g. "message has been posted"</td></tr>
+    <tr><td>Risk</td><td>One more service to run and secure</td><td>Plugin API limits, Go skills, a plugin crash affects chat</td></tr>
+  </table>
+
+  <div class="note stop"><b>The biggest server fact.</b> Perch's server has no user dimension. Seventeen modules keep one store at a fixed path, and connections are one global blob. Two phones on one Perch server are one account. A Flow sidecar must store everything per user (calendar tokens, buckets, tasks, plan cards, history) from the first line. Reusing Perch's code means adding a <code>user_id</code> to every store. Budget for that inside P3b and P5; it is most of the difference between "reuse" and "rewrite".</div>
+
+  <h3>Sidecar endpoints, by phase</h3>
+  <table>
+    <tr><th style="width:9%">Phase</th><th style="width:40%">Endpoint</th><th>Notes</th></tr>
+    <tr><td>P3b</td><td><code>GET /calendar?days=8</code>, <code>POST /calendar/rsvp</code>, <code>POST /connect/google</code></td><td>Per-user OAuth. A Google app with calendar scopes needs Google verification past 100 users.</td></tr>
+    <tr><td>P3b</td><td><code>GET /buckets</code> → <code>{thread_key: bucket, suggest}</code></td><td>Written when a post arrives; read by the phone. Missing bucket → Heads up.</td></tr>
+    <tr><td>P4</td><td><code>GET /search?q=&amp;kind=</code></td><td>Over tasks and AI cards only. Messages stay on the Flow server.</td></tr>
+    <tr><td>P5</td><td><code>POST /ask</code>, <code>GET /cards</code>, <code>POST /cards/{id}/send</code>, <code>GET /loops</code>, <code>POST /loops/{id}/done</code></td><td>The agent loop, plan cards, Owed. Live updates by WebSocket or push.</td></tr>
+  </table>
+  <div class="note warn small"><b>Privacy and cost.</b> The classifier and agent send message text to a model provider. Every arrival is classified once or twice, so it is the highest-volume model use (Perch moved off Gemini's free tier for this reason). Decide the provider, and tell users, before P3b.</div>
+</section>
+
+<!-- ============ 9. RISKS + QUESTIONS ============ -->
+<section class="page">
+  <div class="kicker">7 · Risks</div>
+  <h2>Risks</h2>
+  <table>
+    <tr><th style="width:32%">Risk</th><th>What to do</th></tr>
+    <tr><td>Upstream merge conflicts</td><td>New code in <code>app/flow/**</code>. Keep the list of touched upstream files short and written down. Merge upstream once per phase, not once a year.</td></tr>
+    <tr><td>Push does not work for a rebranded app</td><td>Own push proxy + APNs key in P0, tested on a real device with the app closed. Without it, TestFlight users get no notifications.</td></tr>
+    <tr><td>App name "Flow" taken on the App Store</td><td>Check in App Store Connect on day 1 of P0. The home-screen name can stay "Flow" with a longer store name.</td></tr>
+    <tr><td>Users pick another theme on the web</td><td>The server stores a theme per user and it wins on mobile. Force Perch on mobile, or set the server default (open question 7).</td></tr>
+    <tr><td>Deck gestures fight scroll and the composer</td><td>Copy Perch's rules: axis decided once (1.2× bias), composer owns its touches, vertical drag scrolls the thread.</td></tr>
+    <tr><td>Mark-all-read storm</td><td>Batch the calls; update the local database first so the screen does not wait.</td></tr>
+    <tr><td>Wrong "Needs you" counts</td><td>Default to Heads up. Shadow mode for the model. Store the bucket, never recompute on render.</td></tr>
+    <tr><td>Licensed server features</td><td>Playbooks, the Agents plugin and OpenSearch can need a licence on Team Edition. Do not plan on them until checked.</td></tr>
+    <tr><td>Perch server is single-user</td><td>Per-user stores in the sidecar from the start (section 6).</td></tr>
+    <tr><td>Tablet layout</td><td>Upstream has a tablet view. Recommend: phone only in this plan; tablets keep the upstream layout.</td></tr>
+    <tr><td>Estimates</td><td>One developer, ±30 %. P5 is the least certain; it depends on how much of Perch's server is reused.</td></tr>
+  </table>
+
+  <div class="kicker" style="margin-top:12pt">8 · Decisions needed</div>
+  <h2>Open questions for Salem</h2>
+  <ol>
+    <li><b>Which tabs go in the pill?</b> Recommended: Home · Messages · Activity · Tasks (Tasks from P5). Calendar opens from the Home rail, not a tab. Or keep Perch's Calendar tab?</li>
+    <li><b>Priority section in Messages:</b> people you pin (Slack's model), or computed (unread mentions and DMs first), or both?</li>
+    <li><b>Calendar source:</b> Google only, Google and Microsoft, or no calendar in the first Home build?</li>
+    <li><b>Tasks source:</b> a Flow task list in the sidecar, Playbooks checklists, monday, Todoist, or several?</li>
+    <li><b>AI backend:</b> a new multi-user sidecar built from Perch's server (recommended), a server plugin, or the Mattermost Agents plugin? Which model provider, and is it fine for message text to go to it?</li>
+    <li><b>Running:</b> a pop-up from the top button (as Perch does now), or a full screen?</li>
+    <li><b>Theme and type:</b> force the Perch theme on mobile? Default light, dark, or Auto by clock (light 06:00–18:00)? Space Grotesk headings with Inter body, or Space Grotesk everywhere as in Perch Android?</li>
+    <li><b>The + menu:</b> New message · New DM · New channel · Browse · New task · Ask Flow. Anything to add or remove?</li>
+    <li><b>TestFlight:</b> final bundle id, Apple team, internal testers only or external too? Android builds at the same time, or iOS first?</li>
+    <li><b>Swipe left in the deck:</b> Perch's "Later" (comes round again) or Slack's "Skip" (out of this session)? And do muted channels with a mention appear in Catch up?</li>
+    <li><b>From the Perch spec, still open:</b> do deferred cards age out, and does a new reply cancel a plan card drafted against that thread?</li>
+  </ol>
+</section>
+
+</body>
+</html>
