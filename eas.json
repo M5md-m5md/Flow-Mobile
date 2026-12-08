@@ -42,7 +42,7 @@
     "testflight": {
       "ios": {
         "ascAppId": "6844680229",
-        "ascApiKeyPath": "~/keys/AuthKey_C83C84PCWB.p8",
+        "ascApiKeyPath": "$HOME/keys/AuthKey_C83C84PCWB.p8",
         "ascApiKeyId": "C83C84PCWB",
         "ascApiKeyIssuerId": "7b3a5ed2-98dc-491d-b18e-1b84838d6c4b"
       }
