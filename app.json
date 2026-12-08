@@ -7,6 +7,13 @@
     "scheme": "mattermost",
     "plugins": [
       "expo-router"
-    ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "d26cb161-2740-42ac-9be8-3dd6c12ecf63"
+      }
+    },
+    "owner": "muhammadeightysix"
   }
 }
