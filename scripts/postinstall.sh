@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ "$OSTYPE" == "darwin"* ]]; then
+# EAS Build runs its own `pod install` after npm ci, so skip it there.
+if [[ "$OSTYPE" == "darwin"* && "${EAS_BUILD:-}" != "true" ]]; then
   if [ "${INTUNE_ENABLED:-}" = "1" ]; then
     echo "🔐 INTUNE_ENABLED detected"
     npm run intune:init

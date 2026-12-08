@@ -1,7 +1,9 @@
 {
   "name": "Mattermost",
-  "displayName": "Mattermost",
+  "displayName": "Flow",
   "expo": {
+    "name": "Flow",
+    "slug": "flow",
     "scheme": "mattermost",
     "plugins": [
       "expo-router"

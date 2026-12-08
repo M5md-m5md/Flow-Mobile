@@ -134,7 +134,7 @@ describe('emailLogs', () => {
         await emailLogs(metadata, undefined, 'support@example.com', false);
 
         expect(Share.shareSingle).toHaveBeenCalledWith(expect.objectContaining({
-            subject: 'Problem with Mattermost mobile app',
+            subject: 'Problem with Flow mobile app',
         }));
     });
 

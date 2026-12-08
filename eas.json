@@ -1,0 +1,48 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "base": {
+      "node": "24.15.0",
+      "env": {
+        "RCT_NEW_ARCH_ENABLED": "1",
+        "NODE_OPTIONS": "--max_old_space_size=12000"
+      },
+      "ios": {
+        "image": "latest",
+        "cocoapods": "1.16.1",
+        "scheme": "Mattermost",
+        "buildConfiguration": "Release"
+      },
+      "android": {
+        "image": "latest"
+      }
+    },
+    "testflight": {
+      "extends": "base",
+      "distribution": "store",
+      "autoIncrement": true
+    },
+    "production": {
+      "extends": "testflight"
+    },
+    "android-apk": {
+      "extends": "base",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleRelease"
+      }
+    }
+  },
+  "submit": {
+    "testflight": {
+      "ios": {}
+    },
+    "production": {
+      "extends": "testflight"
+    }
+  }
+}

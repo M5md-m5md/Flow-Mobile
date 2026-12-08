@@ -1,0 +1,18 @@
+{
+    "AuthUrlScheme": "flowauth://",
+    "AuthUrlSchemeDev": "flowauth://",
+    "DefaultServerUrl": "https://flow-production-73eef2a2.up.railway.app",
+    "DefaultServerName": "Flow",
+    "AutoSelectServerUrl": true,
+
+    "WebsiteURL": "https://flow-production-73eef2a2.up.railway.app",
+    "ServerNoticeURL": "https://github.com/mattermost/mattermost/blob/master/NOTICE.txt",
+    "MobileNoticeURL": "https://github.com/mattermost/mattermost-mobile/blob/main/NOTICE.txt",
+
+    "RudderApiKey": "",
+    "SentryEnabled": false,
+    "SentryDsnIos": "",
+    "SentryDsnAndroid": "",
+    "ShowReview": false,
+    "ShowOnboarding": false
+}

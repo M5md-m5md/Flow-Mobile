@@ -1,0 +1,20 @@
+{
+  "about.mattermost": "Flow",
+  "about.planNameLearn": "Learn more about Flow {planName} at ",
+  "about.teamEditionLearn": "Find out more about Flow at ",
+  "extension.no_memberships.description": "To share content, you'll need to be a member of a team on a Flow server.",
+  "extension.no_servers.description": "To share content, you'll need to be logged in to a Flow server.",
+  "invite_people_to_team.message": "Here’s a link to collaborate and communicate with us on Flow.",
+  "mobile.calls_mic_error": "To participate, open Settings to grant Flow access to your microphone.",
+  "mobile.calls.foreground_service.channel_name": "Flow Calls",
+  "mobile.calls.foreground_service.title": "Flow",
+  "mobile.managed.not_secured.android": "This device must be secured with a screen lock to use Flow.",
+  "mobile.managed.not_secured.ios": "This device must be secured with biometrics or passcode to use Flow.\n\nGo to Settings > Face ID & Passcode.",
+  "mobile.server_upgrade.description": "\nA server upgrade is required to use the Flow app. Please ask your System Administrator for details.\n",
+  "onboaring.welcome_description": "Flow is a sovereign collaboration platform built for operational environments and uncompromising security.",
+  "rate.title": "Enjoying Flow?",
+  "settings.about.copyright": "Copyright {currentYear} Flow. All rights reserved",
+  "settings.about.powered_by": "{site} runs on Flow",
+  "settings.notice_text": "Flow is made possible by the open source software used in our {platform} and {mobile}.",
+  "share_extension.channel_error": "You are not a member of a team on the selected server. Select another server or open Flow to join a team."
+}
