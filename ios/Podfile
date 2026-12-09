@@ -121,9 +121,12 @@ post_install do |installer|
       bc.build_settings['OTHER_LDFLAGS']        = ['$(inherited)', '-ObjC']
       bc.build_settings['STRIP_SWIFT_SYMBOLS']  = 'NO'
       bc.build_settings['ENABLE_BITCODE']       = 'NO'
-      # Xcode 27 rejects pod (and resource-bundle) targets below iOS 15
-      if bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < app_deployment_target.to_f
-        bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = app_deployment_target
+      # Xcode 27 rejects pod (and resource-bundle) targets below iOS 15.
+      # Lift to 15.0, not to the app's 18.0: at iOS 18+ Swift C++ interop
+      # (NitroModules) emits __swift_exceptionPersonality, a fourth
+      # personality routine that ld cannot fit in compact unwind.
+      if bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+        bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
       end
     end
 
