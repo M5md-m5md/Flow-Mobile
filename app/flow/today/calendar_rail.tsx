@@ -58,6 +58,7 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
         backgroundColor: changeOpacity(theme.onlineIndicator, 0.12),
     },
     dot: {width: 7, height: 7, borderRadius: 4, backgroundColor: theme.onlineIndicator},
+    invitesChevron: {color: theme.onlineIndicator, fontSize: 15},
     invitesText: {flex: 1, color: theme.onlineIndicator, ...typography('Body', 100, 'SemiBold')},
 }));
 
@@ -102,7 +103,7 @@ export default function CalendarRail() {
             <View style={styles.invites}>
                 <View style={styles.dot}/>
                 <Text style={styles.invitesText}>{`${INVITES} meeting invites waiting`}</Text>
-                <Text style={styles.invitesText}>{'›'}</Text>
+                <Text style={styles.invitesChevron}>{'›'}</Text>
             </View>
         </View>
     );
