@@ -6,8 +6,10 @@ import React from 'react';
 
 import {Screens} from '@constants';
 import {useTheme} from '@context/theme';
-import TabBar from '@screens/home/tab_bar';
 import {makeStyleSheetFromTheme} from '@utils/theme';
+
+import {TODAY} from '../../../flow/constants';
+import PerchTabBar from '../../../flow/tab_bar/perch_tab_bar';
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     card: {
@@ -28,12 +30,22 @@ export default function TabLayout() {
             }}
             backBehavior='none'
             tabBar={(props) => (
-                <TabBar
+                <PerchTabBar
                     {...props}
                     theme={theme}
                 />
             )}
         >
+            {/* Flow: Today is the first tab and where the app opens (see index.tsx). */}
+            <Tabs.Screen
+                name={TODAY}
+                options={{
+                    title: 'Today',
+                    tabBarButtonTestID: 'tab_bar.today.tab',
+                    freezeOnBlur: false,
+                    animation: 'none',
+                }}
+            />
             <Tabs.Screen
                 name={Screens.CHANNEL_LIST}
                 options={{
@@ -42,6 +54,10 @@ export default function TabLayout() {
                     tabBarButtonTestID: 'tab_bar.home.tab',
                     freezeOnBlur: false,
                     animation: 'none',
+
+                    // Flow: mount at launch even though Today opens first; this route runs the
+                    // shared home effects (SecurityManager, deep links, team/channel alerts).
+                    lazy: false,
                 }}
             />
             <Tabs.Screen
