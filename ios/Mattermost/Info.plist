@@ -33,6 +33,8 @@
 			<array>
 				<string>mattermost</string>
 				<string>flowauth</string>
+				<!-- FLOW_GOOGLE_REVERSED_CLIENT_ID: Google Calendar sign-in redirect. Replace with the reversed iOS client id, e.g. com.googleusercontent.apps.1234567890-abcdef (app/flow/calendar/google_config.ts). -->
+				<string>com.googleusercontent.apps.FLOW_GOOGLE_REVERSED_CLIENT_ID</string>
 			</array>
 		</dict>
 	</array>

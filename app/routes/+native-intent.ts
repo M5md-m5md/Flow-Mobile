@@ -17,7 +17,15 @@ import {getIntlShape} from '@utils/general';
  * This prevents the "multiple linking configurations" error
  */
 
+// Flow: Google Calendar's sign-in redirect (app/flow/calendar/google_store.ts). ASWebAuthenticationSession
+// normally hands it straight back to openAuthSessionAsync; if it ever reaches the app, it is not a deep link.
+const GOOGLE_REDIRECT_SCHEME = 'com.googleusercontent.apps.';
+
 const handleUrl = async (event: {url: string}) => {
+    if (event.url?.startsWith(GOOGLE_REDIRECT_SCHEME)) {
+        return true;
+    }
+
     const parsed = urlParse(event.url);
     if (parsed.protocol && !parsed.host) {
         return false;

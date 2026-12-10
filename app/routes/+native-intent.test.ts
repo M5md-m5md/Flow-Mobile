@@ -47,6 +47,12 @@ describe('native-intent', () => {
             expect(await redirectSystemPath({path, initial: true})).toBeNull();
         });
 
+        it('should return null for the Google Calendar sign-in redirect, without deep link handling', async () => {
+            const path = 'com.googleusercontent.apps.123-abc:/oauth2redirect?code=x&state=y';
+            expect(await redirectSystemPath({path, initial: false})).toBeNull();
+            expect(parseAndHandleDeepLink).not.toHaveBeenCalled();
+        });
+
         it('should return null and not alert when the deep link is handled successfully, regardless of initial', async () => {
             const path = 'https://community.mattermost.com/team/channels/town-square';
 
