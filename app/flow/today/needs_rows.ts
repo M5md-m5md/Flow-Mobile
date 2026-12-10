@@ -28,12 +28,13 @@ export function ago(at: number, now: number): string {
 
 export const initials = (name: string) => name.replace(/^[#@]/, '').split(/[\s,._-]+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
 
-const DISC = ['#D97B2A', '#3D89CB', '#BA5290', '#38A475', '#8463CC'];
+// Option A's avatar gradients (top, bottom): orange, blue, pink, green, purple.
+const DISC: Array<[string, string]> = [['#E8913A', '#C9671B'], ['#4FA3E0', '#2B6FB5'], ['#D266A6', '#A23E7C'], ['#4CBF8E', '#23885D'], ['#9C7BE0', '#6A4BB8']];
 
-/** A stable colour per name for the initials disc. */
-export function discColor(name: string) {
+/** A stable gradient per seed (a user id, else a name) for the initials avatar. */
+export function discColor(seed: string): [string, string] {
     let h = 0;
-    for (const ch of name) {
+    for (const ch of seed) {
         h = ((h * 31) + ch.charCodeAt(0)) | 0;
     }
     return DISC[Math.abs(h) % DISC.length];

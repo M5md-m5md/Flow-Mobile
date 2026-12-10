@@ -7,7 +7,7 @@ import {useIntl} from 'react-intl';
 import {DeviceEventEmitter, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
-import CompassIcon, {type CompassIconName} from '@components/compass_icon';
+import {type CompassIconName} from '@components/compass_icon';
 import {Events, Navigation, Screens} from '@constants';
 import {useTheme} from '@context/theme';
 import {getCurrentTeamId} from '@queries/servers/system';
@@ -18,11 +18,13 @@ import {fetchCatchUpItems} from '../catch_up/queries';
 
 import CalendarRail from './calendar_rail';
 import {groupStyles, iosColors} from './ios';
-import {Me, NeedsRow, SummaryRow} from './needs_row';
+import {Chevron, Me, NeedsRow, SummaryRow} from './needs_row';
 import {splitNeeds} from './needs_rows';
+import Sym from './sym';
 import {useChips, useNeedsYou} from './use_today';
 
 import type {DeckItem} from '../catch_up/deck';
+import type {SFSymbol} from 'expo-symbols';
 
 type Colors = ReturnType<typeof iosColors>;
 
@@ -37,14 +39,11 @@ const getStyles = (c: Colors) => StyleSheet.create({
     sub: {flexDirection: 'row', justifyContent: 'space-between', marginTop: 1},
     date: {fontSize: 15, color: c.label2},
     read: {fontSize: 15, color: c.accent},
-    rowInset: {marginLeft: 64},
+    rowInset: {marginLeft: 68}, // hairlines start at the text: 16 + 40 avatar + 12
     iconInset: {marginLeft: 58},
     empty: {flex: 1, fontSize: 17, color: c.label2},
     cta: {marginHorizontal: 16, marginTop: 16, height: 50, borderRadius: 25, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent},
-    ctaOff: {opacity: 0.4},
     ctaText: {fontSize: 17, fontWeight: '600', color: c.onAccent},
-    links: {flexDirection: 'row', justifyContent: 'center', gap: 24, marginTop: 18},
-    link: {fontSize: 15, color: c.accent},
 });
 
 export default function TodayScreen() {
@@ -89,15 +88,16 @@ export default function TodayScreen() {
         );
     }
 
-    // Search, Account, Mentions and Saved left the tab bar; they open as sheets (app/flow/constants.ts).
+    // Search and Account left the tab bar; they open as sheets (app/flow/constants.ts). Mentions and
+    // Saved open from the Account sheet.
     const goTab = (screen: string) => DeviceEventEmitter.emit(Navigation.NAVIGATE_TO_TAB, {screen});
 
     // shortcut: no classification yet, so these three rows are always 0 and go nowhere. Wire them to
     // a triage source when Flow has one.
-    const other: Array<{key: string; icon: CompassIconName; color: string; label: string}> = [
-        {key: 'heads', icon: 'bell-outline', color: c.orange, label: intl.formatMessage({id: 'flow.today.heads_up', defaultMessage: 'Heads up'})},
-        {key: 'promo', icon: 'bullhorn-outline', color: c.purple, label: intl.formatMessage({id: 'flow.today.marketing', defaultMessage: 'Marketing and alerts'})},
-        {key: 'none', icon: 'archive-outline', color: c.gray, label: intl.formatMessage({id: 'flow.today.no_action', defaultMessage: 'No action'})},
+    const other: Array<{key: string; sf: SFSymbol; icon: CompassIconName; color: string; label: string}> = [
+        {key: 'heads', sf: 'bell.fill', icon: 'bell-outline', color: c.orange, label: intl.formatMessage({id: 'flow.today.heads_up', defaultMessage: 'Heads up'})},
+        {key: 'promo', sf: 'megaphone.fill', icon: 'bullhorn-outline', color: c.purple, label: intl.formatMessage({id: 'flow.today.marketing', defaultMessage: 'Marketing and alerts'})},
+        {key: 'none', sf: 'tray.fill', icon: 'archive-outline', color: c.gray, label: intl.formatMessage({id: 'flow.today.no_action', defaultMessage: 'No action'})},
     ];
 
     return (
@@ -106,7 +106,10 @@ export default function TodayScreen() {
             edges={['top']}
             testID='today.screen'
         >
-            <ScrollView contentContainerStyle={styles.content}>
+            <ScrollView
+                contentContainerStyle={styles.content}
+                contentInsetAdjustmentBehavior='automatic' // bottom inset for the floating tab bar
+            >
                 <View style={styles.toolbar}>
                     <Pressable
                         style={styles.glass}
@@ -115,9 +118,11 @@ export default function TodayScreen() {
                         accessibilityLabel={intl.formatMessage({id: 'flow.today.search', defaultMessage: 'Search'})}
                         testID='today.search'
                     >
-                        <CompassIcon
-                            name='magnify'
-                            size={22}
+                        <Sym
+                            sf='magnifyingglass'
+                            icon='magnify'
+                            size={20}
+                            weight='medium'
                             color={c.label}
                         />
                     </Pressable>
@@ -187,48 +192,36 @@ export default function TodayScreen() {
                                 testID={`today.${r.key}`}
                             >
                                 <View style={[g.iconTile, {backgroundColor: r.color}]}>
-                                    <CompassIcon
-                                        name={r.icon}
-                                        size={18}
+                                    <Sym
+                                        sf={r.sf}
+                                        icon={r.icon}
+                                        size={17}
                                         color='#FFFFFF'
                                     />
                                 </View>
                                 <Text style={g.cellText}>{r.label}</Text>
                                 <Text style={g.cellValue}>{0}</Text>
-                                <CompassIcon
-                                    name='chevron-right'
-                                    size={20}
-                                    color={c.label3}
-                                />
+                                <Chevron color={c.label3}/>
                             </View>
                         </Fragment>
                     ))}
                 </View>
 
                 <Pressable
-                    style={[styles.cta, !needs.length && styles.ctaOff]}
-                    onPress={openDeck}
-                    disabled={!needs.length}
+                    style={styles.cta}
+                    onPress={openDeck} // with nothing waiting it opens the deck on "You are all caught up."
                     accessibilityRole='button'
                     testID='today.catch_up'
                 >
-                    <CompassIcon
-                        name='layers-outline'
-                        size={20}
+                    <Sym
+                        sf='rectangle.on.rectangle'
+                        icon='layers-outline'
+                        size={18}
+                        weight='semibold'
                         color={c.onAccent}
                     />
                     <Text style={styles.ctaText}>{intl.formatMessage({id: 'flow.today.catch_up', defaultMessage: 'Catch up'})}</Text>
                 </Pressable>
-
-                {/* Mentions and Saved left the tab bar; this is their door now. */}
-                <View style={styles.links}>
-                    <Pressable onPress={() => goTab(Screens.MENTIONS)}>
-                        <Text style={styles.link}>{intl.formatMessage({id: 'flow.today.recent_mentions', defaultMessage: 'Recent mentions'})}</Text>
-                    </Pressable>
-                    <Pressable onPress={() => goTab(Screens.SAVED_MESSAGES)}>
-                        <Text style={styles.link}>{intl.formatMessage({id: 'flow.today.saved', defaultMessage: 'Saved'})}</Text>
-                    </Pressable>
-                </View>
             </ScrollView>
         </SafeAreaView>
     );

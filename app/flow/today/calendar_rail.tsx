@@ -4,10 +4,11 @@
 import React, {useMemo} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 
-import CompassIcon from '@components/compass_icon';
 import {useTheme} from '@context/theme';
 
 import {groupStyles, iosColors} from './ios';
+import {Chevron} from './needs_row';
+import Sym from './sym';
 
 // shortcut: STATIC placeholder, hard-coded and wired to nothing. Replace EVENTS / NOW / NEXT /
 // INVITES with a calendar source when there is one; the layout already takes minutes-since-midnight.
@@ -36,7 +37,7 @@ export default function CalendarRail() {
     const c = iosColors(theme);
     const g = groupStyles(c);
     const styles = useMemo(() => StyleSheet.create({
-        cal: {paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12},
+        cal: {paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10},
         rail: {height: 30},
         track: {position: 'absolute', left: 0, right: 0, top: 14, height: 2, borderRadius: 1, backgroundColor: c.fill},
         ev: {position: 'absolute', top: 5, height: 20, borderRadius: 6},
@@ -88,18 +89,15 @@ export default function CalendarRail() {
             <View style={[g.separator, styles.inset]}/>
             <View style={g.cell}>
                 <View style={[g.iconTile, {backgroundColor: c.green}]}>
-                    <CompassIcon
-                        name='calendar-outline'
-                        size={18}
+                    <Sym
+                        sf='calendar'
+                        icon='calendar-outline'
+                        size={17}
                         color='#FFFFFF'
                     />
                 </View>
                 <Text style={g.cellText}>{`${INVITES} meeting invites waiting`}</Text>
-                <CompassIcon
-                    name='chevron-right'
-                    size={20}
-                    color={c.label3}
-                />
+                <Chevron color={c.label3}/>
             </View>
         </View>
     );

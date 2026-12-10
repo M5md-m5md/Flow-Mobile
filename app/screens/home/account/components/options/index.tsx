@@ -6,6 +6,8 @@ import {View} from 'react-native';
 
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 
+import MoreOptions from '../../../../../flow/account/more_options';
+
 import CustomStatus from './custom_status';
 import Logout from './logout';
 import Settings from './settings';
@@ -65,6 +67,7 @@ const AccountOptions = ({user, enableCustomUserStatuses, isTablet, theme}: Accou
             <View style={styles.divider}/>
             <View style={styles.group}>
                 <YourProfile isTablet={isTablet}/>
+                <MoreOptions/>
                 <Settings/>
             </View>
             <View style={styles.divider}/>

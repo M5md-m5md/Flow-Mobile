@@ -2,21 +2,26 @@
 // See LICENSE.txt for license information.
 
 import {withDatabase, withObservables} from '@nozbe/watermelondb/react';
+import {LinearGradient} from 'expo-linear-gradient';
 import React, {useMemo} from 'react';
 import {useIntl} from 'react-intl';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 
-import CompassIcon from '@components/compass_icon';
+import {buildAbsoluteUrl} from '@actions/remote/file';
+import {buildProfileImageUrlFromUser} from '@actions/remote/user';
+import ExpoImage from '@components/expo_image';
 import ProfilePicture from '@components/profile_picture';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import {observeCurrentUser} from '@queries/servers/user';
+import {getLastPictureUpdate} from '@utils/user';
 
 import {openConversation} from '../catch_up/deck_view';
 import {useCard} from '../catch_up/use_card';
 
 import {groupStyles, iosColors} from './ios';
 import {ago, discColor, initials} from './needs_rows';
+import Sym from './sym';
 
 import type {DeckItem} from '../catch_up/deck';
 import type {WithDatabaseArgs} from '@typings/database/database';
@@ -25,25 +30,59 @@ import type UserModel from '@typings/database/models/servers/user';
 type Colors = ReturnType<typeof iosColors>;
 
 const getStyles = (c: Colors) => StyleSheet.create({
-    msg: {flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, paddingVertical: 10, minHeight: 64},
+    msg: {flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, paddingVertical: 9},
     body: {flex: 1, minWidth: 0},
     top: {flexDirection: 'row', alignItems: 'baseline', gap: 8},
     name: {flex: 1, fontSize: 16, fontWeight: '600', color: c.label},
     ctx: {fontSize: 14, fontWeight: '400', color: c.label2},
     when: {fontSize: 14, color: c.label2, fontVariant: ['tabular-nums']},
     preview: {fontSize: 15, color: c.label, marginTop: 1},
-    dot: {width: 10, height: 10, borderRadius: 5, marginTop: 6, backgroundColor: c.accent},
-    stack: {flexDirection: 'row', width: 40},
-    stacked: {borderWidth: 2, borderColor: c.cell},
-    more: {flex: 1, fontSize: 16, color: c.accent},
+    dot: {width: 8, height: 8, borderRadius: 4, marginTop: 7, marginLeft: -4, backgroundColor: c.blue},
+    stack: {flexDirection: 'row', width: 40, marginLeft: -2}, // the 2pt ring sits outside the 24pt avatars
+    stacked: {borderWidth: 2, borderColor: c.cell, borderRadius: 9},
+    more: {flex: 1, fontSize: 16, color: c.blue},
     pressed: {backgroundColor: c.fill},
 });
 
-function Disc({name, size}: {name: string; size: number}) {
+const SQUIRCLE = 0.28; // Option A: Slack's rounded-square avatars, border-radius 28%
+const GRADIENT_START = {x: 0.33, y: 0}; // ~160deg, as in the design's linear-gradient
+const GRADIENT_END = {x: 0.67, y: 1};
+
+/** A rounded-square avatar: the person's real picture, else white initials on a per-person gradient. */
+export function Avatar({name, size, author}: {name: string; size: number; author?: UserModel}) {
+    const serverUrl = useServerUrl();
+    const radius = size * SQUIRCLE;
+    const pictureAt = author ? getLastPictureUpdate(author) : 0;
+    if (author && pictureAt) {
+        return (
+            <ExpoImage
+                id={`user-${author.id}-${pictureAt}`}
+                source={{uri: buildAbsoluteUrl(serverUrl, buildProfileImageUrlFromUser(serverUrl, author))}}
+                style={{width: size, height: size, borderRadius: radius}}
+            />
+        );
+    }
     return (
-        <View style={{width: size, height: size, borderRadius: size * 0.28, alignItems: 'center', justifyContent: 'center', backgroundColor: discColor(name)}}>
+        <LinearGradient
+            colors={discColor(author?.id ?? name)}
+            start={GRADIENT_START}
+            end={GRADIENT_END}
+            style={{width: size, height: size, borderRadius: radius, alignItems: 'center', justifyContent: 'center'}}
+        >
             <Text style={{color: '#FFFFFF', fontWeight: '600', fontSize: Math.round(size * 0.38)}}>{initials(name)}</Text>
-        </View>
+        </LinearGradient>
+    );
+}
+
+export function Chevron({color}: {color: string}) {
+    return (
+        <Sym
+            sf='chevron.right'
+            icon='chevron-right'
+            size={14}
+            weight='semibold'
+            color={color}
+        />
     );
 }
 
@@ -80,18 +119,11 @@ export function NeedsRow({item}: {item: DeckItem}) {
             accessibilityRole='button'
             testID={`today.needs_row.${item.key}`}
         >
-            {author ? (
-                <ProfilePicture
-                    author={author}
-                    size={40}
-                    showStatus={false}
-                />
-            ) : (
-                <Disc
-                    name={name || '?'}
-                    size={40}
-                />
-            )}
+            <Avatar
+                name={name || '?'}
+                size={40}
+                author={author}
+            />
             <View style={styles.body}>
                 <View style={styles.top}>
                     <Text
@@ -99,7 +131,7 @@ export function NeedsRow({item}: {item: DeckItem}) {
                         numberOfLines={1}
                     >
                         {name}
-                        {Boolean(ctx) && <Text style={styles.ctx}>{`  ${ctx}`}</Text>}
+                        {Boolean(ctx) && <Text style={styles.ctx}>{` ${ctx}`}</Text>}
                     </Text>
                     <Text style={styles.when}>{ago(data?.lastAt ?? item.lastAt, Date.now())}</Text>
                 </View>
@@ -131,9 +163,9 @@ export function SummaryRow({names: all, onPress}: {names: string[]; onPress: () 
                 {names.slice(0, 3).map((n, i) => (
                     <View
                         key={n}
-                        style={[styles.stacked, {marginLeft: i ? -17 : 0, borderRadius: 8}]}
+                        style={[styles.stacked, {marginLeft: i ? -21 : 0}]}
                     >
-                        <Disc
+                        <Avatar
                             name={n}
                             size={24}
                         />
@@ -144,11 +176,7 @@ export function SummaryRow({names: all, onPress}: {names: string[]; onPress: () 
                 style={styles.more}
                 numberOfLines={1}
             >{names.join(', ')}</Text>
-            <CompassIcon
-                name='chevron-right'
-                size={20}
-                color={c.label3}
-            />
+            <Chevron color={c.label3}/>
         </Pressable>
     );
 }

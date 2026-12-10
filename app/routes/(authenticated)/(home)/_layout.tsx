@@ -12,6 +12,7 @@ import Home from '@screens/home/tab_bar/home';
 
 import {TODAY} from '../../../flow/constants';
 import {useTabEvents} from '../../../flow/tab_bar/use_tab_events';
+import {iosColors} from '../../../flow/today/ios';
 import {useNeedsYou, useUnreadDmCount} from '../../../flow/today/use_today';
 
 const styles = StyleSheet.create({
@@ -19,6 +20,7 @@ const styles = StyleSheet.create({
     hidden: {display: 'none'},
 });
 
+// expo-router ignores Badge `hidden` when it has text, so a 0 count must not render the Badge at all.
 const badge = (n: number) => (n > 99 ? '99+' : String(n));
 
 // Flow: the system tab bar (UITabBar, Liquid Glass on iOS 26; Material bottom nav on Android) with
@@ -36,17 +38,17 @@ export default function TabLayout() {
         <View style={styles.fill}>
             <NativeTabs
                 hidden={barHidden}
-                tintColor={theme.buttonBg}
+                tintColor={iosColors(theme).blue}
                 backBehavior='none'
                 screenListeners={{tabPress: () => DeviceEventEmitter.emit(NavigationConstants.TAB_PRESSED)}}
             >
                 <NativeTabs.Trigger name={TODAY}>
                     <NativeTabs.Trigger.Icon
-                        sf={{default: 'house', selected: 'house.fill'}}
+                        sf='house.fill'
                         md='home'
                     />
                     <NativeTabs.Trigger.Label>{intl.formatMessage({id: 'flow.tab.home', defaultMessage: 'Home'})}</NativeTabs.Trigger.Label>
-                    <NativeTabs.Trigger.Badge hidden={!needs}>{badge(needs)}</NativeTabs.Trigger.Badge>
+                    {needs > 0 && <NativeTabs.Trigger.Badge>{badge(needs)}</NativeTabs.Trigger.Badge>}
                 </NativeTabs.Trigger>
                 <NativeTabs.Trigger name={Screens.CHANNEL_LIST}>
                     <NativeTabs.Trigger.Icon
@@ -54,7 +56,7 @@ export default function TabLayout() {
                         md='chat'
                     />
                     <NativeTabs.Trigger.Label>{intl.formatMessage({id: 'flow.tab.dms', defaultMessage: 'DMs'})}</NativeTabs.Trigger.Label>
-                    <NativeTabs.Trigger.Badge hidden={!dms}>{badge(dms)}</NativeTabs.Trigger.Badge>
+                    {dms > 0 && <NativeTabs.Trigger.Badge>{badge(dms)}</NativeTabs.Trigger.Badge>}
                 </NativeTabs.Trigger>
                 <NativeTabs.Trigger name='tasks'>
                     <NativeTabs.Trigger.Icon
