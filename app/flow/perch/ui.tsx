@@ -25,7 +25,7 @@ export const getUi = (p: Palette) => StyleSheet.create({
     btnTextP: {color: p.onTeal},
     btnTextDanger: {color: p.stop},
     scrim: {flex: 1, backgroundColor: p.scrim},
-    sheet: {position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: p.canvas, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 18, maxHeight: '88%'},
+    sheet: {backgroundColor: p.canvas, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 18, maxHeight: '88%'},
     popWrap: {flex: 1, justifyContent: 'center', paddingHorizontal: 16},
     pop: {maxHeight: '78%', backgroundColor: p.canvas, borderRadius: 24, padding: 20},
     k: {fontSize: 11, fontWeight: '700', letterSpacing: 1.1, color: p.faint},
@@ -134,11 +134,11 @@ export function Sheet({visible, onClose, children}: {visible: boolean; onClose: 
             onRequestClose={onClose}
         >
             <KeyboardAvoidingView
-                style={StyleSheet.absoluteFill}
+                style={{flex: 1, justifyContent: 'flex-end'}}
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             >
                 <Pressable
-                    style={ui.scrim}
+                    style={[StyleSheet.absoluteFill, ui.scrim]}
                     onPress={onClose}
                     accessibilityLabel='Close'
                 />
