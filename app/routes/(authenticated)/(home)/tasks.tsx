@@ -3,8 +3,8 @@
 
 import React from 'react';
 
-import TodayScreen from '../../../flow/today/today_screen';
+import TasksScreen from '../../../flow/tasks/tasks_screen';
 
-export default function TodayTab() {
-    return <TodayScreen/>;
+export default function TasksTab() {
+    return <TasksScreen/>;
 }

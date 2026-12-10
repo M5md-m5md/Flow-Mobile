@@ -5,6 +5,7 @@ import {Q, type Database} from '@nozbe/watermelondb';
 import {combineLatest, of as of$, type Observable} from 'rxjs';
 import {map, switchMap} from 'rxjs/operators';
 
+import {General} from '@constants';
 import {MM_TABLES} from '@constants/database';
 import {observeCurrentTeamId} from '@queries/servers/system';
 import {observeIsCRTEnabled, queryThreads} from '@queries/servers/thread';
@@ -36,6 +37,21 @@ export const queryCatchUpChannels = (database: Database, teamId: string) => {
         ),
         Q.sortBy('last_post_at', Q.desc),
     );
+};
+
+/** Unread DMs and GMs (not muted, any team) for the DMs tab badge. */
+export const observeUnreadDmCount = (database: Database) => {
+    return database.get<MyChannelModel>(MY_CHANNEL).query(
+        Q.on(CHANNEL, Q.and(
+            Q.where('delete_at', 0),
+            Q.where('type', Q.oneOf([General.DM_CHANNEL, General.GM_CHANNEL])),
+        )),
+        NOT_MUTED,
+        Q.or(
+            Q.where('is_unread', true),
+            Q.where('mentions_count', Q.gt(0)),
+        ),
+    ).observeCount();
 };
 
 export const queryCatchUpThreads = (database: Database, teamId: string) => {

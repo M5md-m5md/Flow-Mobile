@@ -7,10 +7,12 @@ import {useIntl} from 'react-intl';
 import {DeviceEventEmitter, Pressable, ScrollView, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
+import CompassIcon from '@components/compass_icon';
 import {Events, Navigation, Screens} from '@constants';
 import {useTheme} from '@context/theme';
 import {getCurrentTeamId} from '@queries/servers/system';
 import {getIsCRTEnabled} from '@queries/servers/thread';
+import Avatar from '@screens/home/tab_bar/account';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
@@ -31,6 +33,7 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => {
         head: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12},
         h1: {color: theme.centerChannelColor, ...typography('Heading', 700, 'SemiBold')},
         readLink: {color: faint, ...typography('Body', 100)},
+        headRight: {flexDirection: 'row', alignItems: 'center', gap: 14},
         when: {color: faint, ...typography('Body', 75, 'SemiBold'), marginTop: 4, marginBottom: 18},
         row: {flexDirection: 'row', alignItems: 'center', gap: 15, paddingVertical: 19, borderBottomWidth: 1, borderBottomColor: line},
         n: {width: 34, color: theme.centerChannelColor, ...typography('Heading', 600, 'SemiBold')},
@@ -136,9 +139,37 @@ export default function TodayScreen() {
             <ScrollView contentContainerStyle={styles.content}>
                 <View style={styles.head}>
                     <Text style={styles.h1}>{intl.formatMessage({id: 'flow.today.title', defaultMessage: 'Today'})}</Text>
-                    <Text style={styles.readLink}>
-                        {intl.formatMessage({id: 'flow.today.read', defaultMessage: 'Read {n}'}, {n: readToday})}
-                    </Text>
+                    <View style={styles.headRight}>
+                        <Text style={styles.readLink}>
+                            {intl.formatMessage({id: 'flow.today.read', defaultMessage: 'Read {n}'}, {n: readToday})}
+                        </Text>
+                        {/* Search and Account left the tab bar; they open as sheets from here. */}
+                        <Pressable
+                            onPress={() => goTab(Screens.SEARCH)}
+                            accessibilityRole='button'
+                            accessibilityLabel={intl.formatMessage({id: 'flow.today.search', defaultMessage: 'Search'})}
+                            hitSlop={8}
+                            testID='today.search'
+                        >
+                            <CompassIcon
+                                name='magnify'
+                                size={24}
+                                color={theme.centerChannelColor}
+                            />
+                        </Pressable>
+                        <Pressable
+                            onPress={() => goTab(Screens.ACCOUNT)}
+                            accessibilityRole='button'
+                            accessibilityLabel={intl.formatMessage({id: 'flow.today.account', defaultMessage: 'Account'})}
+                            hitSlop={8}
+                            testID='today.account'
+                        >
+                            <Avatar
+                                isFocused={false}
+                                theme={theme}
+                            />
+                        </Pressable>
+                    </View>
                 </View>
                 <Text style={styles.when}>{intl.formatDate(Date.now(), {weekday: 'long', month: 'long', day: 'numeric'})}</Text>
 

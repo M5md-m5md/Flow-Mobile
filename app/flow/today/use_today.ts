@@ -7,7 +7,7 @@ import {useEffect, useState} from 'react';
 import {getChannelById} from '@queries/servers/channel';
 import {getPostById} from '@queries/servers/post';
 
-import {observeCatchUpItems} from '../catch_up/queries';
+import {observeCatchUpItems, observeUnreadDmCount} from '../catch_up/queries';
 
 import type {DeckItem} from '../catch_up/deck';
 
@@ -20,6 +20,17 @@ export function useNeedsYou() {
         return () => sub.unsubscribe();
     }, [database]);
     return items;
+}
+
+/** Unread DM and GM conversations, for the DMs tab badge. */
+export function useUnreadDmCount() {
+    const database = useDatabase();
+    const [count, setCount] = useState(0);
+    useEffect(() => {
+        const sub = observeUnreadDmCount(database).subscribe(setCount);
+        return () => sub.unsubscribe();
+    }, [database]);
+    return count;
 }
 
 export type Chip = {key: string; name: string};
