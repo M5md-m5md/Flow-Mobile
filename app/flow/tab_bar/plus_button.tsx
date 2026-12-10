@@ -4,7 +4,7 @@
 import {GlassView, isLiquidGlassAvailable} from 'expo-glass-effect';
 import React, {useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
-import {Pressable, StyleSheet, Text, TextInput, View} from 'react-native';
+import {Platform, Pressable, StyleSheet, Text, TextInput, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {Screens} from '@constants';
@@ -16,10 +16,22 @@ import Sym from '../today/sym';
 
 type Kind = 'message' | 'meeting' | 'request';
 
-const SIZE = 56;
+// The system bar's metrics, copied so the + stacks on the search circle: same diameter, same centre x,
+// one bar-gap above it. UIKit exposes none of them and react-native-screens / expo-router set none, so
+// these are Apple's iOS 26 iPhone values (UI kit / measured, not read from code): the floating pill is
+// 62pt tall, the search-role tab a 62pt circle, both 21pt in from the screen's side and bottom edges (on a
+// home-indicator iPhone the bar frame is still 49 + 34 = 83 and the pill is its top 62), and 12pt between
+// pill and circle. The pill floats inside the home-indicator inset, so the iOS offset ignores the inset.
+// Android: Material 3 navigation bar (80dp, on top of the system inset) and FAB (56dp, 16dp margins).
+const BAR = Platform.select({
+    ios: {size: 62, margin: 21, barHeight: 62, gap: 12, addsInset: false},
+    default: {size: 56, margin: 16, barHeight: 80, gap: 16, addsInset: true},
+});
+const SIZE = BAR.size;
+const plusBottom = (insetBottom: number) => (BAR.addsInset ? insetBottom : BAR.margin) + BAR.barHeight + BAR.gap;
 
 const getStyles = (p: Palette) => StyleSheet.create({
-    wrap: {position: 'absolute', right: 17},
+    wrap: {position: 'absolute', right: BAR.margin},
     glass: {width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden'},
     solid: {backgroundColor: p.teal, shadowColor: p.teal, shadowOpacity: 0.32, shadowRadius: 9, shadowOffset: {width: 0, height: 6}},
     kinds: {flexDirection: 'row', gap: 4, backgroundColor: p.card2, borderRadius: 12, padding: 3, marginBottom: 12},
@@ -48,7 +60,7 @@ export default function PlusButton({hidden}: {hidden: boolean}) {
     const [kind, setKind] = useState<Kind>('request');
     const [text, setText] = useState('');
     const [plan, setPlan] = useState(false);
-    const {toast, show} = useToast(insets.bottom + 92);
+    const {toast, show} = useToast(plusBottom(insets.bottom) + SIZE + BAR.gap);
     const glass = isLiquidGlassAvailable();
 
     const close = () => {
@@ -86,7 +98,7 @@ export default function PlusButton({hidden}: {hidden: boolean}) {
         <>
             {!hidden && (
                 <Pressable
-                    style={[styles.wrap, {bottom: insets.bottom + 76}]}
+                    style={[styles.wrap, {bottom: plusBottom(insets.bottom)}]}
                     onPress={() => {
                         setText('');
                         setOpen(true);
