@@ -87,7 +87,7 @@ export default function TodayScreen() {
     const serverUrl = useServerUrl();
     const needs = useNeedsYou();
     const chips = useChips(needs, 3);
-    const {events} = useCalendar();
+    const {events, connected} = useCalendar();
     const [view, setView] = useState<View_>({kind: 'home'});
     const [cleared, setCleared] = useState<Bucket[]>([]); // sample buckets emptied this session
     const [quietOpen, setQuietOpen] = useState(false);
@@ -222,7 +222,7 @@ export default function TodayScreen() {
                     </Pressable>
                 </View>
 
-                <CalendarRail events={events}/>
+                {connected && <CalendarRail events={events}/>}
 
                 {total === 0 ? (
                     <View style={styles.allclear}>

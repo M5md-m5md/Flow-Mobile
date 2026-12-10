@@ -32,6 +32,8 @@ const messages = defineMessages({
     moved: {id: 'flow.calendar.moved', defaultMessage: 'Moved. Guests were told.'},
     moveFailed: {id: 'flow.calendar.move_failed', defaultMessage: 'Could not change the time. Try again.'},
     sendsUpdates: {id: 'flow.calendar.sends_updates', defaultMessage: 'Guests get an update from Google Calendar. The length stays the same.'},
+    connect: {id: 'flow.calendar.connect', defaultMessage: 'Connect Google Calendar'},
+    connectBody: {id: 'flow.calendar.connect_only', defaultMessage: 'Connect to see your meetings and invites here and on Today, answer invites and move meetings.'},
 });
 
 const getStyles = (p: Palette) => StyleSheet.create({
@@ -70,7 +72,6 @@ const getStyles = (p: Palette) => StyleSheet.create({
     tPast: {color: p.faint, fontWeight: '500'},
     s: {fontSize: 13.5, color: p.faint, marginTop: 2},
     free: {flex: 1, fontSize: 15, fontWeight: '500', color: p.green},
-    tag: {fontSize: 10, fontWeight: '700', letterSpacing: 0.6, color: p.dim},
     mhead: {flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6},
     mtitle: {flex: 1, fontSize: 20, fontWeight: '700', letterSpacing: -0.4, color: p.text, marginLeft: 4},
     mstep: {width: 40, height: 36, borderRadius: 18, backgroundColor: p.card2, alignItems: 'center', justifyContent: 'center'},
@@ -160,6 +161,32 @@ export default function CalendarScreen() {
             show(intl.formatMessage({id: 'flow.calendar.connect_failed', defaultMessage: 'Could not connect Google Calendar.'}));
         }
     };
+
+    // Not connected: only the prompt to connect. No strip, no agenda, no sample events.
+    if (!cal.connected) {
+        return (
+            <View
+                style={{flex: 1, backgroundColor: p.canvas, paddingTop: insets.top, justifyContent: 'center'}}
+                testID='calendar.screen'
+            >
+                {cal.status === 'off' && (
+                    <View style={styles.connect}>
+                        <Text style={styles.connectT}>{intl.formatMessage(messages.connect)}</Text>
+                        <Text style={styles.connectS}>{intl.formatMessage(messages.connectBody)}</Text>
+                        <BtnRow>
+                            <Btn
+                                primary={true}
+                                label={intl.formatMessage(messages.connect)}
+                                onPress={connect}
+                                testID='calendar.connect'
+                            />
+                        </BtnRow>
+                    </View>
+                )}
+                {toast}
+            </View>
+        );
+    }
 
     const rel: Record<number, string> = {[-1]: 'Yesterday', 0: 'Today', 1: 'Tomorrow'};
     const dayName = intl.formatDate(dayStart(sel), {weekday: 'long', day: 'numeric', month: 'long'});
@@ -366,20 +393,6 @@ export default function CalendarScreen() {
 
             <GestureDetector gesture={swipe}>
                 <ScrollView contentContainerStyle={{paddingBottom: insets.bottom + 180}}>
-                    {cal.sample && cal.status !== 'loading' && (
-                        <View style={styles.connect}>
-                            <Text style={styles.connectT}>{intl.formatMessage({id: 'flow.calendar.connect', defaultMessage: 'Connect Google Calendar'})}</Text>
-                            <Text style={styles.connectS}>{intl.formatMessage({id: 'flow.calendar.connect_body', defaultMessage: 'You are seeing sample events. Connect to see your own meetings and invites here and on Today, answer invites and move meetings.'})}</Text>
-                            <BtnRow>
-                                <Btn
-                                    primary={true}
-                                    label={intl.formatMessage({id: 'flow.calendar.connect', defaultMessage: 'Connect Google Calendar'})}
-                                    onPress={connect}
-                                    testID='calendar.connect'
-                                />
-                            </BtnRow>
-                        </View>
-                    )}
                     {invites.length > 0 && (
                         <Pressable
                             style={styles.invrow}
@@ -408,7 +421,6 @@ export default function CalendarScreen() {
 
                     <Text style={styles.dayh}>
                         {rel[sel] ? <>{rel[sel]}<Text style={styles.dayhS}>{` · ${dayName}`}</Text></> : dayName}
-                        {cal.sample && <Text style={styles.tag}>{'   SAMPLE'}</Text>}
                     </Text>
                     {!items.length && (
                         <View style={styles.ev}>
@@ -498,13 +510,13 @@ export default function CalendarScreen() {
                                     label={intl.formatMessage({id: 'flow.close', defaultMessage: 'Close'})}
                                     onPress={() => setOpen(undefined)}
                                 />
-                                {open.editable && !open.allDay && !cal.sample && (
+                                {open.editable && !open.allDay && (
                                     <Btn
                                         label={intl.formatMessage(messages.changeTime)}
                                         onPress={() => setMoveTo(new Date(open.start))}
                                     />
                                 )}
-                                {Boolean(open.link) && !cal.sample && (
+                                {Boolean(open.link) && (
                                     <Btn
                                         primary={true}
                                         label={open.loc === 'Google Meet' ? 'Join' : 'Open'}
@@ -526,35 +538,24 @@ export default function CalendarScreen() {
             >
                 <Text style={ui.k}>{'GOOGLE CALENDAR'}</Text>
                 <Text style={ui.h3}>
-                    {cal.status === 'on' ? intl.formatMessage({id: 'flow.calendar.connected_as', defaultMessage: 'Connected as {email}'}, {email: cal.email ?? 'your Google account'}) : intl.formatMessage({id: 'flow.calendar.not_connected', defaultMessage: 'Not connected'})}
+                    {intl.formatMessage({id: 'flow.calendar.connected_as', defaultMessage: 'Connected as {email}'}, {email: cal.email ?? 'your Google account'})}
                 </Text>
                 <Text style={ui.meta}>{intl.formatMessage({id: 'flow.calendar.read_only', defaultMessage: 'Perch reads your primary calendar. It changes an event only when you answer an invite or change a time.'})}</Text>
-                {Boolean(cal.error) && cal.status === 'on' && <Text style={ui.meta}>{intl.formatMessage({id: 'flow.calendar.error', defaultMessage: 'The last refresh failed. It retries when you come back to the app.'})}</Text>}
+                {Boolean(cal.error) && <Text style={ui.meta}>{intl.formatMessage({id: 'flow.calendar.error', defaultMessage: 'The last refresh failed. It retries when you come back to the app.'})}</Text>}
                 <BtnRow>
                     <Btn
                         label={intl.formatMessage({id: 'flow.close', defaultMessage: 'Close'})}
                         onPress={() => setMenu(false)}
                     />
-                    {cal.status === 'on' ? (
-                        <Btn
-                            danger={true}
-                            label={intl.formatMessage({id: 'flow.calendar.disconnect', defaultMessage: 'Disconnect'})}
-                            onPress={() => {
-                                setMenu(false);
-                                disconnectGoogle();
-                            }}
-                            testID='calendar.disconnect'
-                        />
-                    ) : (
-                        <Btn
-                            primary={true}
-                            label={intl.formatMessage({id: 'flow.calendar.connect_short', defaultMessage: 'Connect'})}
-                            onPress={() => {
-                                setMenu(false);
-                                setTimeout(connect, 350); // after the pop-up's Modal is gone
-                            }}
-                        />
-                    )}
+                    <Btn
+                        danger={true}
+                        label={intl.formatMessage({id: 'flow.calendar.disconnect', defaultMessage: 'Disconnect'})}
+                        onPress={() => {
+                            setMenu(false);
+                            disconnectGoogle();
+                        }}
+                        testID='calendar.disconnect'
+                    />
                 </BtnRow>
             </Pop>
 
