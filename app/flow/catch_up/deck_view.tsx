@@ -94,6 +94,16 @@ function returnToTodayAfter(screen: string) {
     });
 }
 
+/** Open a channel or thread from Today or the deck; a channel returns to Today when closed. */
+export async function openConversation(serverUrl: string, channelId: string, rootId: string) {
+    if (rootId) {
+        fetchAndSwitchToThread(serverUrl, rootId);
+        return;
+    }
+    await switchToChannelById(serverUrl, channelId);
+    returnToTodayAfter(Screens.CHANNEL);
+}
+
 export default function DeckView({items, onClose}: Props) {
     const theme = useTheme();
     const styles = getStyles(theme);
@@ -170,14 +180,7 @@ export default function DeckView({items, onClose}: Props) {
         );
     }, [intl, serverUrl]);
 
-    const onOpen = useCallback(async (channelId: string, rootId: string) => {
-        if (rootId) {
-            fetchAndSwitchToThread(serverUrl, rootId);
-            return;
-        }
-        await switchToChannelById(serverUrl, channelId);
-        returnToTodayAfter(Screens.CHANNEL);
-    }, [serverUrl]);
+    const onOpen = useCallback((channelId: string, rootId: string) => openConversation(serverUrl, channelId, rootId), [serverUrl]);
 
     const front = state.queue[0];
     const cardWidth = width - (PAD * 2);

@@ -2,84 +2,61 @@
 // See LICENSE.txt for license information.
 
 import {useDatabase} from '@nozbe/watermelondb/react';
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {Fragment, useCallback, useEffect, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
-import {DeviceEventEmitter, Pressable, ScrollView, Text, View} from 'react-native';
+import {DeviceEventEmitter, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
-import CompassIcon from '@components/compass_icon';
+import CompassIcon, {type CompassIconName} from '@components/compass_icon';
 import {Events, Navigation, Screens} from '@constants';
 import {useTheme} from '@context/theme';
 import {getCurrentTeamId} from '@queries/servers/system';
 import {getIsCRTEnabled} from '@queries/servers/thread';
-import Avatar from '@screens/home/tab_bar/account';
-import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
-import {typography} from '@utils/typography';
 
 import DeckView from '../catch_up/deck_view';
 import {fetchCatchUpItems} from '../catch_up/queries';
 
 import CalendarRail from './calendar_rail';
+import {groupStyles, iosColors} from './ios';
+import {Me, NeedsRow, SummaryRow} from './needs_row';
+import {splitNeeds} from './needs_rows';
 import {useChips, useNeedsYou} from './use_today';
 
 import type {DeckItem} from '../catch_up/deck';
 
-const getStyles = makeStyleSheetFromTheme((theme: Theme) => {
-    const line = changeOpacity(theme.centerChannelColor, 0.08);
-    const faint = changeOpacity(theme.centerChannelColor, 0.48);
-    return {
-        safe: {flex: 1, backgroundColor: theme.centerChannelBg},
-        content: {paddingHorizontal: 16, paddingBottom: 24},
-        head: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12},
-        h1: {color: theme.centerChannelColor, ...typography('Heading', 700, 'SemiBold')},
-        readLink: {color: faint, ...typography('Body', 100)},
-        headRight: {flexDirection: 'row', alignItems: 'center', gap: 14},
-        when: {color: faint, ...typography('Body', 75, 'SemiBold'), marginTop: 4, marginBottom: 18},
-        row: {flexDirection: 'row', alignItems: 'center', gap: 15, paddingVertical: 19, borderBottomWidth: 1, borderBottomColor: line},
-        n: {width: 34, color: theme.centerChannelColor, ...typography('Heading', 600, 'SemiBold')},
-        nQuiet: {color: faint, ...typography('Heading', 400, 'SemiBold')},
-        body: {flex: 1},
-        label: {color: theme.centerChannelColor, ...typography('Body', 200, 'SemiBold')},
-        labelQuiet: {color: changeOpacity(theme.centerChannelColor, 0.64), ...typography('Body', 100, 'SemiBold')},
-        green: {color: theme.onlineIndicator},
-        dim: {color: faint},
-        chevron: {color: faint, fontSize: 17},
-        hidden: {opacity: 0},
-        chips: {flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 11},
-        chip: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            paddingLeft: 4,
-            paddingRight: 11,
-            paddingVertical: 4,
-            borderRadius: 999,
-            backgroundColor: changeOpacity(theme.centerChannelColor, 0.08),
-        },
-        av: {width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: changeOpacity(theme.centerChannelColor, 0.16)},
-        avText: {color: theme.centerChannelColor, fontSize: 7.5, fontWeight: '700'},
-        chipText: {color: changeOpacity(theme.centerChannelColor, 0.72), ...typography('Body', 75, 'SemiBold')},
-        sources: {flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 14},
-        source: {flexDirection: 'row', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: line},
-        sourceText: {color: changeOpacity(theme.centerChannelColor, 0.72), ...typography('Body', 75, 'SemiBold')},
-        sourceCount: {color: faint, ...typography('Body', 75)},
-        catchUp: {height: 52, borderRadius: 17, marginTop: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.buttonBg},
-        catchUpOff: {opacity: 0.4},
-        catchUpText: {color: theme.buttonColor, ...typography('Body', 200, 'SemiBold')},
-        links: {flexDirection: 'row', justifyContent: 'center', gap: 24, marginTop: 18},
-        link: {color: theme.linkColor, ...typography('Body', 100)},
-    };
-});
+type Colors = ReturnType<typeof iosColors>;
 
-const initials = (name: string) => name.replace(/^[#@]/, '').split(/[\s,._-]+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+// Option A "Slack Activity, iOS native": an inset grouped list on the system font.
+const getStyles = (c: Colors) => StyleSheet.create({
+    safe: {flex: 1, backgroundColor: c.bg},
+    content: {paddingBottom: 24},
+    toolbar: {height: 52, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 10, paddingHorizontal: 16},
+    glass: {width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.cell},
+    title: {paddingHorizontal: 20, marginBottom: 16},
+    h1: {fontSize: 34, lineHeight: 41, fontWeight: '700', letterSpacing: 0.4, color: c.label},
+    sub: {flexDirection: 'row', justifyContent: 'space-between', marginTop: 1},
+    date: {fontSize: 15, color: c.label2},
+    read: {fontSize: 15, color: c.accent},
+    rowInset: {marginLeft: 64},
+    iconInset: {marginLeft: 58},
+    empty: {flex: 1, fontSize: 17, color: c.label2},
+    cta: {marginHorizontal: 16, marginTop: 16, height: 50, borderRadius: 25, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent},
+    ctaOff: {opacity: 0.4},
+    ctaText: {fontSize: 17, fontWeight: '600', color: c.onAccent},
+    links: {flexDirection: 'row', justifyContent: 'center', gap: 24, marginTop: 18},
+    link: {fontSize: 15, color: c.accent},
+});
 
 export default function TodayScreen() {
     const theme = useTheme();
-    const styles = getStyles(theme);
+    const c = iosColors(theme);
+    const styles = useMemo(() => getStyles(c), [theme]); // eslint-disable-line react-hooks/exhaustive-deps
+    const g = groupStyles(c);
     const intl = useIntl();
     const database = useDatabase();
     const needs = useNeedsYou();
-    const chips = useChips(needs);
+    const {rows, rest} = splitNeeds(needs);
+    const restNames = useChips(rest, 6).map((x) => x.name);
     const [deck, setDeck] = useState<DeckItem[] | undefined>();
     const [readToday, setReadToday] = useState(0);
 
@@ -101,7 +78,7 @@ export default function TodayScreen() {
     if (deck) {
         return (
             <SafeAreaView
-                style={styles.safe}
+                style={{flex: 1, backgroundColor: theme.centerChannelBg}}
                 edges={['top', 'bottom']}
             >
                 <DeckView
@@ -112,23 +89,16 @@ export default function TodayScreen() {
         );
     }
 
-    const mentions = needs.filter((i) => i.mentions > 0).length;
-    const threads = needs.filter((i) => i.kind === 'thread').length;
-    const sources = [
-        {label: intl.formatMessage({id: 'flow.today.mentions', defaultMessage: 'Mentions'}), n: mentions},
-        {label: intl.formatMessage({id: 'flow.today.conversations', defaultMessage: 'Channels and DMs'}), n: needs.length - threads},
-        {label: intl.formatMessage({id: 'flow.today.threads', defaultMessage: 'Threads'}), n: threads},
-    ].filter((s) => s.n > 0);
-
-    // shortcut: no classification yet, so these three rows are always empty. Wire them to a
-    // triage source when Flow has one.
-    const quietRows = [
-        {key: 'heads', label: intl.formatMessage({id: 'flow.today.heads_up', defaultMessage: 'Heads up'}), quiet: false},
-        {key: 'promo', label: intl.formatMessage({id: 'flow.today.marketing', defaultMessage: 'Marketing and alerts'}), quiet: true},
-        {key: 'none', label: intl.formatMessage({id: 'flow.today.no_action', defaultMessage: 'No action'}), quiet: false},
-    ];
-
+    // Search, Account, Mentions and Saved left the tab bar; they open as sheets (app/flow/constants.ts).
     const goTab = (screen: string) => DeviceEventEmitter.emit(Navigation.NAVIGATE_TO_TAB, {screen});
+
+    // shortcut: no classification yet, so these three rows are always 0 and go nowhere. Wire them to
+    // a triage source when Flow has one.
+    const other: Array<{key: string; icon: CompassIconName; color: string; label: string}> = [
+        {key: 'heads', icon: 'bell-outline', color: c.orange, label: intl.formatMessage({id: 'flow.today.heads_up', defaultMessage: 'Heads up'})},
+        {key: 'promo', icon: 'bullhorn-outline', color: c.purple, label: intl.formatMessage({id: 'flow.today.marketing', defaultMessage: 'Marketing and alerts'})},
+        {key: 'none', icon: 'archive-outline', color: c.gray, label: intl.formatMessage({id: 'flow.today.no_action', defaultMessage: 'No action'})},
+    ];
 
     return (
         <SafeAreaView
@@ -137,111 +107,117 @@ export default function TodayScreen() {
             testID='today.screen'
         >
             <ScrollView contentContainerStyle={styles.content}>
-                <View style={styles.head}>
-                    <Text style={styles.h1}>{intl.formatMessage({id: 'flow.today.title', defaultMessage: 'Today'})}</Text>
-                    <View style={styles.headRight}>
-                        <Text style={styles.readLink}>
-                            {intl.formatMessage({id: 'flow.today.read', defaultMessage: 'Read {n}'}, {n: readToday})}
-                        </Text>
-                        {/* Search and Account left the tab bar; they open as sheets from here. */}
-                        <Pressable
-                            onPress={() => goTab(Screens.SEARCH)}
-                            accessibilityRole='button'
-                            accessibilityLabel={intl.formatMessage({id: 'flow.today.search', defaultMessage: 'Search'})}
-                            hitSlop={8}
-                            testID='today.search'
-                        >
-                            <CompassIcon
-                                name='magnify'
-                                size={24}
-                                color={theme.centerChannelColor}
-                            />
-                        </Pressable>
-                        <Pressable
-                            onPress={() => goTab(Screens.ACCOUNT)}
-                            accessibilityRole='button'
-                            accessibilityLabel={intl.formatMessage({id: 'flow.today.account', defaultMessage: 'Account'})}
-                            hitSlop={8}
-                            testID='today.account'
-                        >
-                            <Avatar
-                                isFocused={false}
-                                theme={theme}
-                            />
-                        </Pressable>
+                <View style={styles.toolbar}>
+                    <Pressable
+                        style={styles.glass}
+                        onPress={() => goTab(Screens.SEARCH)}
+                        accessibilityRole='button'
+                        accessibilityLabel={intl.formatMessage({id: 'flow.today.search', defaultMessage: 'Search'})}
+                        testID='today.search'
+                    >
+                        <CompassIcon
+                            name='magnify'
+                            size={22}
+                            color={c.label}
+                        />
+                    </Pressable>
+                    <Pressable
+                        onPress={() => goTab(Screens.ACCOUNT)}
+                        accessibilityRole='button'
+                        accessibilityLabel={intl.formatMessage({id: 'flow.today.account', defaultMessage: 'Account'})}
+                        hitSlop={4}
+                        testID='today.account'
+                    >
+                        <Me/>
+                    </Pressable>
+                </View>
+
+                <View style={styles.title}>
+                    <Text
+                        style={styles.h1}
+                        accessibilityRole='header'
+                    >{intl.formatMessage({id: 'flow.today.title', defaultMessage: 'Today'})}</Text>
+                    <View style={styles.sub}>
+                        <Text style={styles.date}>{intl.formatDate(Date.now(), {weekday: 'long', month: 'long', day: 'numeric'})}</Text>
+                        <Text style={styles.read}>{intl.formatMessage({id: 'flow.today.read', defaultMessage: 'Read {n}'}, {n: readToday})}</Text>
                     </View>
                 </View>
-                <Text style={styles.when}>{intl.formatDate(Date.now(), {weekday: 'long', month: 'long', day: 'numeric'})}</Text>
 
                 <CalendarRail/>
 
-                <Pressable
-                    style={styles.row}
-                    onPress={openDeck}
-                    disabled={!needs.length}
-                    accessibilityRole='button'
+                <View style={g.groupHead}>
+                    <Text style={g.groupHeadText}>{intl.formatMessage({id: 'flow.today.needs_you', defaultMessage: 'Needs you'})}</Text>
+                    <Text style={g.groupHeadText}>{needs.length}</Text>
+                </View>
+                <View
+                    style={g.group}
                     testID='today.needs_you'
                 >
-                    <Text style={[styles.n, needs.length ? styles.green : styles.dim]}>{needs.length}</Text>
-                    <View style={styles.body}>
-                        <Text style={[styles.label, needs.length ? styles.green : styles.dim]}>
-                            {intl.formatMessage({id: 'flow.today.needs_you', defaultMessage: 'Needs you'})}
-                        </Text>
-                        {chips.length > 0 && (
-                            <View style={styles.chips}>
-                                {chips.map((c) => (
-                                    <View
-                                        key={c.key}
-                                        style={styles.chip}
-                                    >
-                                        <View style={styles.av}><Text style={styles.avText}>{initials(c.name)}</Text></View>
-                                        <Text
-                                            style={styles.chipText}
-                                            numberOfLines={1}
-                                        >{c.name}</Text>
-                                    </View>
-                                ))}
-                            </View>
-                        )}
-                    </View>
-                    <Text style={[styles.chevron, !needs.length && styles.hidden]}>{'›'}</Text>
-                </Pressable>
+                    {rows.map((item, i) => (
+                        <Fragment key={item.key}>
+                            {i > 0 && <View style={[g.separator, styles.rowInset]}/>}
+                            <NeedsRow item={item}/>
+                        </Fragment>
+                    ))}
+                    {rest.length > 0 && (
+                        <>
+                            <View style={[g.separator, styles.rowInset]}/>
+                            <SummaryRow
+                                names={restNames}
+                                onPress={openDeck}
+                            />
+                        </>
+                    )}
+                    {!needs.length && (
+                        <View style={g.cell}>
+                            <Text style={styles.empty}>{intl.formatMessage({id: 'flow.catch_up.caught_up', defaultMessage: 'You\'re all caught up.'})}</Text>
+                        </View>
+                    )}
+                </View>
 
-                {quietRows.map((r) => (
-                    <View
-                        key={r.key}
-                        style={styles.row}
-                        testID={`today.${r.key}`}
-                    >
-                        <Text style={[styles.n, styles.dim, r.quiet && styles.nQuiet]}>{0}</Text>
-                        <Text style={[styles.body, r.quiet ? styles.labelQuiet : styles.label, styles.dim]}>{r.label}</Text>
-                    </View>
-                ))}
-
-                {sources.length > 0 && (
-                    <View style={styles.sources}>
-                        {sources.map((s) => (
+                <View style={g.groupHead}>
+                    <Text style={g.groupHeadText}>{intl.formatMessage({id: 'flow.today.other', defaultMessage: 'Other'})}</Text>
+                </View>
+                <View style={g.group}>
+                    {other.map((r, i) => (
+                        <Fragment key={r.key}>
+                            {i > 0 && <View style={[g.separator, styles.iconInset]}/>}
                             <View
-                                key={s.label}
-                                style={styles.source}
+                                style={g.cell}
+                                testID={`today.${r.key}`}
                             >
-                                <Text style={styles.sourceText}>{s.label}</Text>
-                                <Text style={styles.sourceCount}>{s.n}</Text>
+                                <View style={[g.iconTile, {backgroundColor: r.color}]}>
+                                    <CompassIcon
+                                        name={r.icon}
+                                        size={18}
+                                        color='#FFFFFF'
+                                    />
+                                </View>
+                                <Text style={g.cellText}>{r.label}</Text>
+                                <Text style={g.cellValue}>{0}</Text>
+                                <CompassIcon
+                                    name='chevron-right'
+                                    size={20}
+                                    color={c.label3}
+                                />
                             </View>
-                        ))}
-                    </View>
-                )}
+                        </Fragment>
+                    ))}
+                </View>
 
                 <Pressable
-                    style={[styles.catchUp, !needs.length && styles.catchUpOff]}
+                    style={[styles.cta, !needs.length && styles.ctaOff]}
                     onPress={openDeck}
                     disabled={!needs.length}
                     accessibilityRole='button'
                     testID='today.catch_up'
                 >
-                    <Text style={styles.catchUpText}>
-                        {needs.length ? intl.formatMessage({id: 'flow.today.catch_up', defaultMessage: 'Catch up'}) : intl.formatMessage({id: 'flow.catch_up.caught_up', defaultMessage: 'You\'re all caught up.'})}
-                    </Text>
+                    <CompassIcon
+                        name='layers-outline'
+                        size={20}
+                        color={c.onAccent}
+                    />
+                    <Text style={styles.ctaText}>{intl.formatMessage({id: 'flow.today.catch_up', defaultMessage: 'Catch up'})}</Text>
                 </Pressable>
 
                 {/* Mentions and Saved left the tab bar; this is their door now. */}
@@ -251,9 +227,6 @@ export default function TodayScreen() {
                     </Pressable>
                     <Pressable onPress={() => goTab(Screens.SAVED_MESSAGES)}>
                         <Text style={styles.link}>{intl.formatMessage({id: 'flow.today.saved', defaultMessage: 'Saved'})}</Text>
-                    </Pressable>
-                    <Pressable onPress={() => goTab(Screens.CHANNEL_LIST)}>
-                        <Text style={styles.link}>{intl.formatMessage({id: 'flow.today.all_chats', defaultMessage: 'All chats'})}</Text>
                     </Pressable>
                 </View>
             </ScrollView>
