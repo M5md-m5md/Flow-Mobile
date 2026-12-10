@@ -13,6 +13,8 @@ export type CalEvent = {
     loc?: string;
     link?: string;
     invite?: boolean; // the user has not answered yet
+    rsvp?: string; // the user's own responseStatus, when they are an attendee
+    editable?: boolean; // the user may change the time (organizer, own event, or guests can modify)
 };
 
 export const DAY = 86400000;

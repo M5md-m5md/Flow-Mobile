@@ -1,8 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import DateTimePicker from '@react-native-community/datetimepicker';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {useIntl} from 'react-intl';
+import {defineMessages, useIntl} from 'react-intl';
 import {FlatList, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent} from 'react-native';
 import {Gesture, GestureDetector} from 'react-native-gesture-handler';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -14,7 +15,7 @@ import {Rsvp, whenOf} from '../today/invites';
 import Sym from '../today/sym';
 
 import {dayOffset, dayStart, eventsOn, type CalEvent} from './events';
-import {connectGoogle, disconnectGoogle, isConfigured} from './google_store';
+import {connectGoogle, disconnectGoogle, isConfigured, moveEvent} from './google_store';
 import {useCalendar} from './use_calendar';
 
 // The week strip: Monday first, 8 weeks back to 30 weeks ahead of this week.
@@ -23,6 +24,15 @@ const WEEKS = 38;
 const mondayOffset = () => -((new Date().getDay() + 6) % 7); // this week's Monday, as a day offset
 const weekOf = (offset: number) => Math.floor((offset - mondayOffset()) / 7) + WEEKS_BACK;
 const WD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+const messages = defineMessages({
+    changeTime: {id: 'flow.calendar.change_time', defaultMessage: 'Change time'},
+    save: {id: 'flow.calendar.save_time', defaultMessage: 'Save'},
+    cancel: {id: 'flow.calendar.cancel', defaultMessage: 'Cancel'},
+    moved: {id: 'flow.calendar.moved', defaultMessage: 'Moved. Guests were told.'},
+    moveFailed: {id: 'flow.calendar.move_failed', defaultMessage: 'Could not change the time. Try again.'},
+    sendsUpdates: {id: 'flow.calendar.sends_updates', defaultMessage: 'Guests get an update from Google Calendar. The length stays the same.'},
+});
 
 const getStyles = (p: Palette) => StyleSheet.create({
     calh: {flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 20, paddingRight: 16, paddingTop: 14, paddingBottom: 6},
@@ -83,6 +93,8 @@ export default function CalendarScreen() {
     const [stripWeek, setStripWeek] = useState(weekOf(0));
     const [invOpen, setInvOpen] = useState(false);
     const [open, setOpen] = useState<CalEvent | undefined>();
+    const [moveTo, setMoveTo] = useState<Date | undefined>(); // the new start while Change time is open
+    const [busy, setBusy] = useState(false);
     const [menu, setMenu] = useState(false);
     const [month, setMonth] = useState<number | undefined>(); // month view: months from this month
     const strip = useRef<FlatList<number>>(null);
@@ -103,6 +115,19 @@ export default function CalendarScreen() {
             setOpen(undefined); // the event went away (disconnect, refetch)
         }
     }, [cal.events, open]);
+
+    useEffect(() => setMoveTo(undefined), [open?.id]);
+
+    const saveMove = async () => {
+        if (!open || !moveTo) {
+            return;
+        }
+        setBusy(true);
+        const err = await moveEvent(open, moveTo.getTime());
+        setBusy(false);
+        setOpen(undefined);
+        show(intl.formatMessage(err ? messages.moveFailed : messages.moved));
+    };
 
     const labelDate = new Date(dayStart(mondayOffset() + ((stripWeek - WEEKS_BACK) * 7) + 3));
     const invites = cal.events.filter((e) => e.invite && dayOffset(e.end) >= 0);
@@ -344,7 +369,7 @@ export default function CalendarScreen() {
                     {cal.sample && cal.status !== 'loading' && (
                         <View style={styles.connect}>
                             <Text style={styles.connectT}>{intl.formatMessage({id: 'flow.calendar.connect', defaultMessage: 'Connect Google Calendar'})}</Text>
-                            <Text style={styles.connectS}>{intl.formatMessage({id: 'flow.calendar.connect_body', defaultMessage: 'You are seeing sample events. Connect to see your own meetings and invites here and on Today. Read-only.'})}</Text>
+                            <Text style={styles.connectS}>{intl.formatMessage({id: 'flow.calendar.connect_body', defaultMessage: 'You are seeing sample events. Connect to see your own meetings and invites here and on Today, answer invites and move meetings.'})}</Text>
                             <BtnRow>
                                 <Btn
                                     primary={true}
@@ -434,7 +459,7 @@ export default function CalendarScreen() {
                                 />
                             )}
                         </View>
-                        {open.invite ? (
+                        {(open.invite || Boolean(open.rsvp)) && (
                             <Rsvp
                                 event={open}
                                 onDone={(m) => {
@@ -442,12 +467,43 @@ export default function CalendarScreen() {
                                     show(m);
                                 }}
                             />
-                        ) : (
+                        )}
+                        {moveTo && (
+                            <>
+                                <DateTimePicker
+                                    value={moveTo}
+                                    mode='datetime'
+                                    display='spinner'
+                                    minuteInterval={5}
+                                    onChange={(_, d) => d && setMoveTo(d)}
+                                />
+                                <Text style={ui.meta}>{intl.formatMessage(messages.sendsUpdates)}</Text>
+                                <BtnRow>
+                                    <Btn
+                                        label={intl.formatMessage(messages.cancel)}
+                                        onPress={() => setMoveTo(undefined)}
+                                    />
+                                    <Btn
+                                        primary={true}
+                                        label={intl.formatMessage(messages.save)}
+                                        disabled={busy}
+                                        onPress={saveMove}
+                                    />
+                                </BtnRow>
+                            </>
+                        )}
+                        {!open.invite && !moveTo && (
                             <BtnRow>
                                 <Btn
                                     label={intl.formatMessage({id: 'flow.close', defaultMessage: 'Close'})}
                                     onPress={() => setOpen(undefined)}
                                 />
+                                {open.editable && !open.allDay && !cal.sample && (
+                                    <Btn
+                                        label={intl.formatMessage(messages.changeTime)}
+                                        onPress={() => setMoveTo(new Date(open.start))}
+                                    />
+                                )}
                                 {Boolean(open.link) && !cal.sample && (
                                     <Btn
                                         primary={true}
@@ -472,7 +528,7 @@ export default function CalendarScreen() {
                 <Text style={ui.h3}>
                     {cal.status === 'on' ? intl.formatMessage({id: 'flow.calendar.connected_as', defaultMessage: 'Connected as {email}'}, {email: cal.email ?? 'your Google account'}) : intl.formatMessage({id: 'flow.calendar.not_connected', defaultMessage: 'Not connected'})}
                 </Text>
-                <Text style={ui.meta}>{intl.formatMessage({id: 'flow.calendar.read_only', defaultMessage: 'Read-only. Perch reads your primary calendar and never changes it.'})}</Text>
+                <Text style={ui.meta}>{intl.formatMessage({id: 'flow.calendar.read_only', defaultMessage: 'Perch reads your primary calendar. It changes an event only when you answer an invite or change a time.'})}</Text>
                 {Boolean(cal.error) && cal.status === 'on' && <Text style={ui.meta}>{intl.formatMessage({id: 'flow.calendar.error', defaultMessage: 'The last refresh failed. It retries when you come back to the app.'})}</Text>}
                 <BtnRow>
                     <Btn

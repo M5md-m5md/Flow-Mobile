@@ -2,17 +2,26 @@
 // See LICENSE.txt for license information.
 
 import React, {useMemo, useState} from 'react';
-import {useIntl} from 'react-intl';
+import {defineMessages, useIntl} from 'react-intl';
 import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
+import {respondToEvent, useGoogleCalendar} from '../calendar/google_store';
 import {usePalette, type Palette} from '../perch/palette';
 import {BackBtn, Btn, BtnRow, Kv, Sheet, useToast, useUi} from '../perch/ui';
 
 import type {CalEvent} from '../calendar/events';
+import type {RsvpStatus} from '../calendar/google';
 
 export type Answer = 'Yes' | 'Maybe' | 'No';
 export const ANSWERS: Answer[] = ['Yes', 'Maybe', 'No'];
+const STATUS: Record<Answer, RsvpStatus> = {Yes: 'accepted', Maybe: 'tentative', No: 'declined'};
+
+const messages = defineMessages({
+    sent: {id: 'flow.invites.sent', defaultMessage: 'Reply sent.'},
+    failed: {id: 'flow.invites.failed', defaultMessage: 'Could not send your reply. Try again.'},
+    sample: {id: 'flow.invites.sample', defaultMessage: 'This is a sample invite. Connect Google Calendar to reply. Nothing was sent.'},
+});
 
 const getStyles = (p: Palette) => StyleSheet.create({
     dhead: {flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6},
@@ -39,24 +48,39 @@ export const whenOf = (intl: ReturnType<typeof useIntl>, e: CalEvent) => {
     return `${day} · ${t(e.start)} to ${t(e.end)}`;
 };
 
-/** Yes / Maybe / No, then a confirm sheet. RSVP is not wired yet, so Send says so and sends nothing. */
+/** Yes / Maybe / No, then a confirm sheet. Send replies through Google Calendar; a sample invite sends nothing. */
 export function Rsvp({event, onDone}: {event: CalEvent; onDone: (msg: string) => void}) {
     const intl = useIntl();
     const p = usePalette();
     const {ui} = useUi();
     const styles = useMemo(() => getStyles(p), [p]);
     const [ans, setAns] = useState<Answer | undefined>();
+    const [busy, setBusy] = useState(false);
+    const current = (Object.keys(STATUS) as Answer[]).find((a) => STATUS[a] === event.rsvp); // the answer already given
+    const live = useGoogleCalendar().status === 'on';
+    const send = async (a: Answer) => {
+        if (!live) {
+            setAns(undefined);
+            onDone(intl.formatMessage(messages.sample));
+            return;
+        }
+        setBusy(true);
+        const err = await respondToEvent(event.id, STATUS[a]);
+        setBusy(false);
+        setAns(undefined);
+        onDone(intl.formatMessage(err ? messages.failed : messages.sent));
+    };
     return (
         <>
             <View style={styles.rsvp}>
                 {ANSWERS.map((a) => (
                     <Pressable
                         key={a}
-                        style={[styles.rb, ans === a && styles.rbSel]}
+                        style={[styles.rb, (ans ?? current) === a && styles.rbSel]}
                         onPress={() => setAns(a)}
                         accessibilityRole='button'
                     >
-                        <Text style={[styles.rbText, ans === a && styles.rbTextSel]}>{a}</Text>
+                        <Text style={[styles.rbText, (ans ?? current) === a && styles.rbTextSel]}>{a}</Text>
                     </Pressable>
                 ))}
             </View>
@@ -88,10 +112,8 @@ export function Rsvp({event, onDone}: {event: CalEvent; onDone: (msg: string) =>
                     <Btn
                         primary={true}
                         label={`Send ${ans}`}
-                        onPress={() => {
-                            setAns(undefined);
-                            onDone(intl.formatMessage({id: 'flow.invites.not_wired', defaultMessage: 'Replying from Perch comes later. Nothing was sent.'}));
-                        }}
+                        disabled={busy}
+                        onPress={() => ans && send(ans)}
                     />
                 </BtnRow>
                 <Text style={ui.fine}>{`Your answer is not sent until you tap Send ${ans}`}</Text>

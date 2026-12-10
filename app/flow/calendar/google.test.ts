@@ -1,7 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {base64Url, buildAuthUrl, isExpired, parseRedirect, redirectUriFor, reversedClientId, toCalEvents, tokensFrom, verifierFrom} from './google';
+import {base64Url, buildAuthUrl, hasCalendarScope, isExpired, movePatch, parseRedirect, redirectUriFor, reversedClientId, rsvpPatch, toCalEvents, tokensFrom, verifierFrom} from './google';
+import {GOOGLE_IOS_CLIENT_ID} from './google_config';
 
 const ID = '123-abc.apps.googleusercontent.com';
 
@@ -21,10 +22,10 @@ describe('Google sign-in', () => {
         expect(base64Url('ab+/cd==')).toBe('ab-_cd');
     });
 
-    it('asks for read-only calendar, offline access and S256', () => {
+    it('asks for calendar.events, offline access and S256', () => {
         const url = new URL(buildAuthUrl(ID, 'CH', 'ST'));
         expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
-        expect(url.searchParams.get('scope')).toBe('https://www.googleapis.com/auth/calendar.readonly openid email');
+        expect(url.searchParams.get('scope')).toBe('https://www.googleapis.com/auth/calendar.events openid email');
         expect(url.searchParams.get('code_challenge_method')).toBe('S256');
         expect(url.searchParams.get('code_challenge')).toBe('CH');
         expect(url.searchParams.get('access_type')).toBe('offline');
@@ -44,7 +45,19 @@ describe('Google sign-in', () => {
         expect(isExpired(t, (3600 * 1000) - 61000)).toBe(false);
         expect(isExpired(t, (3600 * 1000) - 59000)).toBe(true);
         const t2 = tokensFrom({access_token: 'b', expires_in: 3600}, {...t, email: 'x@y.z'}, 10);
-        expect(t2).toEqual({accessToken: 'b', refreshToken: 'r', expiresAt: 3600010, email: 'x@y.z'});
+        expect(t2).toEqual({accessToken: 'b', refreshToken: 'r', expiresAt: 3600010, email: 'x@y.z', scope: undefined});
+    });
+
+    it('treats a token without calendar.events as disconnected', () => {
+        expect(hasCalendarScope({})).toBe(false);
+        expect(hasCalendarScope({scope: 'openid https://www.googleapis.com/auth/calendar.readonly'})).toBe(false);
+        const t = tokensFrom({access_token: 'a', expires_in: 1, scope: 'openid https://www.googleapis.com/auth/calendar.events email'});
+        expect(hasCalendarScope(t)).toBe(true);
+        expect(hasCalendarScope(tokensFrom({access_token: 'b', expires_in: 1}, t))).toBe(true); // a refresh keeps it
+    });
+
+    it('matches the configured client id to the Info.plist scheme', () => {
+        expect(redirectUriFor(GOOGLE_IOS_CLIENT_ID)).toBe('com.googleusercontent.apps.437664779071-9m5gpb47loql2k6qg3rfm00jk0rnot1k:/oauth2redirect');
     });
 });
 
@@ -59,5 +72,32 @@ describe('Calendar API events', () => {
         expect(out.map((e) => e.id)).toEqual(['1', '4']);
         expect(out[0]).toMatchObject({title: 'A', invite: true, loc: 'Google Meet', who: 'Lateefa · 1 going', allDay: false});
         expect(out[1]).toMatchObject({title: '(No title)', allDay: true, who: 'You', invite: false});
+    });
+});
+
+describe('Calendar writes', () => {
+    it('changes only the self attendee in an RSVP patch', () => {
+        const attendees = [
+            {email: 'a@x', responseStatus: 'accepted'},
+            {email: 'me@x', self: true, responseStatus: 'needsAction', displayName: 'Me'},
+            {email: 'b@x', responseStatus: 'needsAction'},
+        ];
+        expect(rsvpPatch(attendees, 'declined')).toEqual({attendees: [
+            {email: 'a@x', responseStatus: 'accepted'},
+            {email: 'me@x', self: true, responseStatus: 'declined', displayName: 'Me'},
+            {email: 'b@x', responseStatus: 'needsAction'},
+        ]});
+        expect(attendees[1].responseStatus).toBe('needsAction'); // the input is not mutated
+        expect(rsvpPatch([{email: 'a@x'}], 'accepted')).toBeUndefined();
+        expect(rsvpPatch(undefined, 'accepted')).toBeUndefined();
+    });
+
+    it('moves an event and keeps its length', () => {
+        const s = Date.parse('2026-12-10T09:00:00Z');
+        const p = movePatch(s, s + (45 * 60000), Date.parse('2026-12-11T13:30:00Z'), 'Asia/Dubai');
+        expect(p).toEqual({
+            start: {dateTime: '2026-12-11T13:30:00.000Z', timeZone: 'Asia/Dubai'},
+            end: {dateTime: '2026-12-11T14:15:00.000Z', timeZone: 'Asia/Dubai'},
+        });
     });
 });

@@ -11,7 +11,8 @@ export const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 export const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 export const USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
 export const EVENTS_URL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
-export const SCOPE = 'https://www.googleapis.com/auth/calendar.readonly openid email';
+export const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+export const SCOPE = `${CALENDAR_SCOPE} openid email`;
 
 /** '123-abc.apps.googleusercontent.com' -> 'com.googleusercontent.apps.123-abc' */
 export const reversedClientId = (clientId: string) => clientId.split('.').reverse().join('.');
@@ -62,23 +63,27 @@ export function parseRedirect(url: string, state: string): {code?: string; error
 
 export const form = (body: Record<string, string>) => Object.entries(body).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
-export type Tokens = {accessToken: string; refreshToken?: string; expiresAt: number; email?: string};
+export type Tokens = {accessToken: string; refreshToken?: string; expiresAt: number; email?: string; scope?: string};
+
+/** False for a token from the read-only build (no scope stored) or one granted without calendar.events. */
+export const hasCalendarScope = (t: Pick<Tokens, 'scope'>) => (t.scope ?? '').split(' ').includes(CALENDAR_SCOPE);
 
 // Refresh a minute early, so a request never leaves with a token that expires in flight.
 const SKEW = 60000;
 export const isExpired = (t: Pick<Tokens, 'expiresAt'>, now = Date.now()) => now >= t.expiresAt - SKEW;
 
-export function tokensFrom(res: {access_token: string; expires_in: number; refresh_token?: string}, prev?: Tokens, now = Date.now()): Tokens {
+export function tokensFrom(res: {access_token: string; expires_in: number; refresh_token?: string; scope?: string}, prev?: Tokens, now = Date.now()): Tokens {
     return {
         accessToken: res.access_token,
         refreshToken: res.refresh_token ?? prev?.refreshToken, // a refresh does not return a new one
         expiresAt: now + (res.expires_in * 1000),
         email: prev?.email,
+        scope: res.scope ?? prev?.scope,
     };
 }
 
 type GTime = {dateTime?: string; date?: string};
-type GAttendee = {self?: boolean; responseStatus?: string; email?: string; displayName?: string};
+export type GAttendee = {self?: boolean; responseStatus?: string; email?: string; displayName?: string};
 export type GEvent = {
     id: string;
     status?: string;
@@ -90,6 +95,7 @@ export type GEvent = {
     htmlLink?: string;
     organizer?: {email?: string; displayName?: string; self?: boolean};
     attendees?: GAttendee[];
+    guestsCanModify?: boolean;
 };
 
 // An all-day date ('2026-12-10') is local midnight, not UTC midnight.
@@ -115,7 +121,30 @@ export function toCalEvents(items: GEvent[]): CalEvent[] {
             loc: e.location || (e.hangoutLink ? 'Google Meet' : undefined),
             link: e.hangoutLink || e.htmlLink,
             invite: me?.responseStatus === 'needsAction',
+            rsvp: me?.responseStatus,
+            editable: !e.attendees?.length || Boolean(e.organizer?.self || e.guestsCanModify),
         });
     }
     return out;
+}
+
+export type RsvpStatus = 'accepted' | 'tentative' | 'declined';
+
+/**
+ * The PATCH body for an RSVP: the full attendees list with only the user's own entry changed
+ * (a PATCH replaces the whole array). Undefined when the user is not an attendee.
+ */
+export function rsvpPatch(attendees: GAttendee[] | undefined, status: RsvpStatus) {
+    if (!attendees?.some((a) => a.self)) {
+        return undefined;
+    }
+    return {attendees: attendees.map((a) => (a.self ? {...a, responseStatus: status} : a))};
+}
+
+/** The PATCH body that moves an event to `newStart`, keeping its length. */
+export function movePatch(start: number, end: number, newStart: number, timeZone: string) {
+    return {
+        start: {dateTime: new Date(newStart).toISOString(), timeZone},
+        end: {dateTime: new Date(newStart + (end - start)).toISOString(), timeZone},
+    };
 }

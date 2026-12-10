@@ -3,7 +3,7 @@
 
 // The Google Calendar connection: sign-in (Authorization Code + PKCE through ASWebAuthenticationSession),
 // tokens in the Keychain, refresh, and a month-by-month event cache shared by Today and Calendar.
-// Read-only: nothing here writes to the calendar. Tokens are never logged.
+// Writes only on a tap: an RSVP or a new time, with sendUpdates=all. Tokens are never logged.
 
 import {CryptoDigestAlgorithm, CryptoEncoding, digestStringAsync, getRandomBytes, randomUUID} from 'expo-crypto';
 import {openAuthSessionAsync} from 'expo-web-browser';
@@ -14,8 +14,8 @@ import {logWarning} from '@utils/log';
 
 import {
     EVENTS_URL, REVOKE_URL, TOKEN_URL, USERINFO_URL,
-    base64Url, buildAuthUrl, form, isExpired, parseRedirect, redirectUriFor, toCalEvents, tokensFrom, verifierFrom,
-    type GEvent, type Tokens,
+    base64Url, buildAuthUrl, form, hasCalendarScope, isExpired, movePatch, parseRedirect, redirectUriFor, rsvpPatch, toCalEvents, tokensFrom, verifierFrom,
+    type GEvent, type RsvpStatus, type Tokens,
 } from './google';
 import {GOOGLE_IOS_CLIENT_ID} from './google_config';
 
@@ -90,6 +90,10 @@ export async function initGoogle() {
         const saved = await KeyChain.getGenericPassword({service: SERVICE});
         if (saved) {
             tokens = JSON.parse(saved.password) as Tokens;
+            if (!hasCalendarScope(tokens)) {
+                await disconnectGoogle(); // a read-only grant from an earlier build: connect again
+                return;
+            }
             set({status: 'on', email: tokens.email});
             return;
         }
@@ -118,6 +122,9 @@ export async function connectGoogle(): Promise<string | undefined> {
     }
     try {
         const t = tokensFrom(await postToken({client_id: GOOGLE_IOS_CLIENT_ID, code, code_verifier: verifier, redirect_uri: redirectUri, grant_type: 'authorization_code'}));
+        if (!hasCalendarScope(t)) {
+            return 'scope_missing'; // the calendar box was unticked on Google's consent screen
+        }
         const info = await fetch(USERINFO_URL, {headers: {Authorization: `Bearer ${t.accessToken}`}});
         t.email = info.ok ? (await info.json()).email : undefined;
         await save(t);
@@ -205,4 +212,61 @@ const subscribe = (l: () => void) => {
 
 export function useGoogleCalendar() {
     return useSyncExternalStore(subscribe, () => state);
+}
+
+/** Refetch every month already loaded, after a write. */
+const reloadLoaded = () => Promise.all([...months.keys()].map((k) => {
+    const [y, m] = k.split('-').map(Number);
+    return loadMonth(y, m, true);
+}));
+
+async function patchEvent(id: string, body: object) {
+    const token = await accessToken();
+    if (!token) {
+        throw new Error('not connected');
+    }
+    const res = await fetch(`${EVENTS_URL}/${encodeURIComponent(id)}?sendUpdates=all`, {
+        method: 'PATCH',
+        headers: {Authorization: `Bearer ${token}`, 'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+        throw new Error(`patch ${res.status}`);
+    }
+    await reloadLoaded();
+}
+
+/** Accept, tentatively accept or decline an invite. Resolves to an error string, or undefined on success. */
+export async function respondToEvent(id: string, status: RsvpStatus): Promise<string | undefined> {
+    try {
+        // Read the attendees fresh: the PATCH replaces the whole list, and the cached copy may be stale.
+        const token = await accessToken();
+        if (!token) {
+            return 'not_connected';
+        }
+        const res = await fetch(`${EVENTS_URL}/${encodeURIComponent(id)}`, {headers: {Authorization: `Bearer ${token}`}});
+        if (!res.ok) {
+            return `get ${res.status}`;
+        }
+        const body = rsvpPatch(((await res.json()) as GEvent).attendees, status);
+        if (!body) {
+            return 'not_attendee';
+        }
+        await patchEvent(id, body);
+        return undefined;
+    } catch (e) {
+        logWarning('Google Calendar RSVP failed', String(e));
+        return String(e);
+    }
+}
+
+/** Move an event to a new start, keeping its length. Resolves to an error string, or undefined on success. */
+export async function moveEvent(e: CalEvent, newStart: number): Promise<string | undefined> {
+    try {
+        await patchEvent(e.id, movePatch(e.start, e.end, newStart, new Intl.DateTimeFormat().resolvedOptions().timeZone));
+        return undefined;
+    } catch (err) {
+        logWarning('Google Calendar move failed', String(err));
+        return String(err);
+    }
 }
