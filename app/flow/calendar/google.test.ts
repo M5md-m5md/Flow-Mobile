@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {base64Url, buildAuthUrl, hasCalendarScope, isExpired, movePatch, parseRedirect, redirectUriFor, reversedClientId, rsvpPatch, toCalEvents, tokensFrom, verifierFrom} from './google';
+import {base64Url, buildAuthUrl, hasGoogleScopes, isExpired, movePatch, parseRedirect, redirectUriFor, reversedClientId, rsvpPatch, toCalEvents, tokensFrom, verifierFrom} from './google';
 import {GOOGLE_IOS_CLIENT_ID} from './google_config';
 
 const ID = '123-abc.apps.googleusercontent.com';
@@ -22,10 +22,10 @@ describe('Google sign-in', () => {
         expect(base64Url('ab+/cd==')).toBe('ab-_cd');
     });
 
-    it('asks for calendar.events, offline access and S256', () => {
+    it('asks for calendar.events, gmail.modify, offline access and S256', () => {
         const url = new URL(buildAuthUrl(ID, 'CH', 'ST'));
         expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
-        expect(url.searchParams.get('scope')).toBe('https://www.googleapis.com/auth/calendar.events openid email');
+        expect(url.searchParams.get('scope')).toBe('https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.modify openid email');
         expect(url.searchParams.get('code_challenge_method')).toBe('S256');
         expect(url.searchParams.get('code_challenge')).toBe('CH');
         expect(url.searchParams.get('access_type')).toBe('offline');
@@ -48,12 +48,14 @@ describe('Google sign-in', () => {
         expect(t2).toEqual({accessToken: 'b', refreshToken: 'r', expiresAt: 3600010, email: 'x@y.z', scope: undefined});
     });
 
-    it('treats a token without calendar.events as disconnected', () => {
-        expect(hasCalendarScope({})).toBe(false);
-        expect(hasCalendarScope({scope: 'openid https://www.googleapis.com/auth/calendar.readonly'})).toBe(false);
-        const t = tokensFrom({access_token: 'a', expires_in: 1, scope: 'openid https://www.googleapis.com/auth/calendar.events email'});
-        expect(hasCalendarScope(t)).toBe(true);
-        expect(hasCalendarScope(tokensFrom({access_token: 'b', expires_in: 1}, t))).toBe(true); // a refresh keeps it
+    it('treats a token without calendar.events or gmail.modify as disconnected', () => {
+        expect(hasGoogleScopes({})).toBe(false);
+        expect(hasGoogleScopes({scope: 'openid https://www.googleapis.com/auth/calendar.readonly'})).toBe(false);
+        expect(hasGoogleScopes({scope: 'openid https://www.googleapis.com/auth/calendar.events email'})).toBe(false); // the calendar-only build
+        expect(hasGoogleScopes({scope: 'https://www.googleapis.com/auth/gmail.modify'})).toBe(false);
+        const t = tokensFrom({access_token: 'a', expires_in: 1, scope: 'openid https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.modify email'});
+        expect(hasGoogleScopes(t)).toBe(true);
+        expect(hasGoogleScopes(tokensFrom({access_token: 'b', expires_in: 1}, t))).toBe(true); // a refresh keeps it
     });
 
     it('matches the configured client id to the Info.plist scheme', () => {

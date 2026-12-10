@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-// The Google Calendar connection: sign-in (Authorization Code + PKCE through ASWebAuthenticationSession),
+// The Google connection (Calendar and Gmail): sign-in (Authorization Code + PKCE through ASWebAuthenticationSession),
 // tokens in the Keychain, refresh, and a month-by-month event cache shared by Today and Calendar.
 // Writes only on a tap: an RSVP or a new time, with sendUpdates=all. Tokens are never logged.
 
@@ -14,7 +14,7 @@ import {logWarning} from '@utils/log';
 
 import {
     EVENTS_URL, REVOKE_URL, TOKEN_URL, USERINFO_URL,
-    base64Url, buildAuthUrl, form, hasCalendarScope, isExpired, movePatch, parseRedirect, redirectUriFor, rsvpPatch, toCalEvents, tokensFrom, verifierFrom,
+    base64Url, buildAuthUrl, form, hasGoogleScopes, isExpired, movePatch, parseRedirect, redirectUriFor, rsvpPatch, toCalEvents, tokensFrom, verifierFrom,
     type GEvent, type RsvpStatus, type Tokens,
 } from './google';
 import {GOOGLE_IOS_CLIENT_ID} from './google_config';
@@ -58,8 +58,8 @@ async function postToken(body: Record<string, string>) {
     return res.json();
 }
 
-/** A valid access token, refreshed if needed. Undefined when there is no connection. */
-async function accessToken(): Promise<string | undefined> {
+/** A valid access token, refreshed if needed. Undefined when there is no connection. Gmail uses it too. */
+export async function accessToken(): Promise<string | undefined> {
     if (!tokens) {
         return undefined;
     }
@@ -90,8 +90,8 @@ export async function initGoogle() {
         const saved = await KeyChain.getGenericPassword({service: SERVICE});
         if (saved) {
             tokens = JSON.parse(saved.password) as Tokens;
-            if (!hasCalendarScope(tokens)) {
-                await disconnectGoogle(); // a read-only grant from an earlier build: connect again
+            if (!hasGoogleScopes(tokens)) {
+                await disconnectGoogle(); // a grant from an earlier build (read-only, or no Gmail): connect again
                 return;
             }
             set({status: 'on', email: tokens.email});
@@ -122,8 +122,8 @@ export async function connectGoogle(): Promise<string | undefined> {
     }
     try {
         const t = tokensFrom(await postToken({client_id: GOOGLE_IOS_CLIENT_ID, code, code_verifier: verifier, redirect_uri: redirectUri, grant_type: 'authorization_code'}));
-        if (!hasCalendarScope(t)) {
-            return 'scope_missing'; // the calendar box was unticked on Google's consent screen
+        if (!hasGoogleScopes(t)) {
+            return 'scope_missing'; // a box (calendar or Gmail) was unticked on Google's consent screen
         }
         const info = await fetch(USERINFO_URL, {headers: {Authorization: `Bearer ${t.accessToken}`}});
         t.email = info.ok ? (await info.json()).email : undefined;
@@ -132,7 +132,7 @@ export async function connectGoogle(): Promise<string | undefined> {
         set({status: 'on', email: t.email, events: [], error: undefined});
         return undefined;
     } catch (e) {
-        logWarning('Google Calendar connect failed', String(e));
+        logWarning('Google connect failed', String(e));
         return 'exchange_failed';
     }
 }

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-// Pure pieces of the Google Calendar connection: PKCE, the sign-in URL, token expiry, and the
+// Pure pieces of the Google connection (Calendar and Gmail share one sign-in): PKCE, the sign-in URL, token expiry, and the
 // mapping from Calendar API events to CalEvent. No React, no network, no storage.
 
 import type {CalEvent} from './events';
@@ -12,7 +12,8 @@ export const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 export const USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
 export const EVENTS_URL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
 export const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-export const SCOPE = `${CALENDAR_SCOPE} openid email`;
+export const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
+export const SCOPE = `${CALENDAR_SCOPE} ${GMAIL_SCOPE} openid email`;
 
 /** '123-abc.apps.googleusercontent.com' -> 'com.googleusercontent.apps.123-abc' */
 export const reversedClientId = (clientId: string) => clientId.split('.').reverse().join('.');
@@ -65,8 +66,14 @@ export const form = (body: Record<string, string>) => Object.entries(body).map((
 
 export type Tokens = {accessToken: string; refreshToken?: string; expiresAt: number; email?: string; scope?: string};
 
-/** False for a token from the read-only build (no scope stored) or one granted without calendar.events. */
-export const hasCalendarScope = (t: Pick<Tokens, 'scope'>) => (t.scope ?? '').split(' ').includes(CALENDAR_SCOPE);
+/**
+ * False for a token from an earlier build (no scope stored, read-only calendar, or no Gmail) or one
+ * granted with a box unticked: either way the user connects once more.
+ */
+export const hasGoogleScopes = (t: Pick<Tokens, 'scope'>) => {
+    const granted = (t.scope ?? '').split(' ');
+    return granted.includes(CALENDAR_SCOPE) && granted.includes(GMAIL_SCOPE);
+};
 
 // Refresh a minute early, so a request never leaves with a token that expires in flight.
 const SKEW = 60000;

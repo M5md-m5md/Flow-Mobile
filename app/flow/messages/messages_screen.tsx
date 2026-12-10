@@ -3,24 +3,28 @@
 
 import {useDatabase, withDatabase, withObservables} from '@nozbe/watermelondb/react';
 import React, {useEffect, useMemo, useState} from 'react';
-import {useIntl} from 'react-intl';
+import {defineMessages, useIntl} from 'react-intl';
 import {DeviceEventEmitter, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {switchToChannelById} from '@actions/remote/channel';
 import ProfilePicture from '@components/profile_picture';
-import {Navigation, Screens} from '@constants';
+import {Events, Navigation, Screens} from '@constants';
 import {useServerUrl} from '@context/server';
 import {observeCurrentUser} from '@queries/servers/user';
 import {navigateToScreen} from '@screens/navigation';
 
+import {useGoogleCalendar} from '../calendar/google_store';
+import {Composer, EmailList, EmailThread, connectMessage} from '../email/email_pane';
+import {getSegStyles} from '../owed/owed_screen';
 import {usePalette, type Palette} from '../perch/palette';
-import {Av} from '../perch/ui';
+import {Av, useToast} from '../perch/ui';
 import Sym from '../today/sym';
 
 import {groupChats, type ChatRow} from './group';
 import {observeChatRows} from './queries';
 
+import type {ThreadRow} from '../email/gmail';
 import type {WithDatabaseArgs} from '@typings/database/database';
 import type UserModel from '@typings/database/models/servers/user';
 
@@ -58,8 +62,17 @@ const Me = withDatabase(withObservables([], ({database}: WithDatabaseArgs) => ({
 }))(MeAvatar));
 
 type SectionKey = 'pri' | 'ch' | 'dm';
+type Seg = 'chats' | 'email';
 
-/** Messages: Priority, Channels and Direct messages from Mattermost, like Slack. A row opens the channel. */
+const segMessages = defineMessages({
+    chats: {id: 'flow.messages.seg_chats', defaultMessage: 'Chats'},
+    email: {id: 'flow.messages.seg_email', defaultMessage: 'Email'},
+});
+
+/**
+ * Messages: Chats (Priority, Channels and Direct messages from Mattermost, like Slack; a row opens
+ * the channel) and Email (Gmail through the shared Google sign-in).
+ */
 export default function MessagesScreen() {
     const intl = useIntl();
     const p = usePalette();
@@ -69,6 +82,17 @@ export default function MessagesScreen() {
     const serverUrl = useServerUrl();
     const [rows, setRows] = useState<ChatRow[]>([]);
     const [shut, setShut] = useState<Record<SectionKey, boolean>>({pri: false, ch: false, dm: false});
+    const seg = useMemo(() => getSegStyles(p), [p]);
+    const [tab, setTab] = useState<Seg>('chats');
+    const [thread, setThread] = useState<ThreadRow | undefined>();
+    const [composing, setComposing] = useState(false);
+    const {toast, show} = useToast(insets.bottom + 92);
+    const google = useGoogleCalendar().status;
+
+    // The bar (and the +) hide while an email thread is the screen.
+    useEffect(() => {
+        DeviceEventEmitter.emit(Events.TAB_BAR_VISIBLE, !thread);
+    }, [thread]);
 
     useEffect(() => {
         const sub = observeChatRows(database).subscribe(setRows);
@@ -77,6 +101,27 @@ export default function MessagesScreen() {
 
     const g = useMemo(() => groupChats(rows), [rows]);
     const newDm = () => navigateToScreen(Screens.CREATE_DIRECT_MESSAGE);
+    const onNew = async () => {
+        if (tab === 'chats') {
+            newDm();
+        } else if (google === 'on') {
+            setComposing(true);
+        } else {
+            const m = await connectMessage(intl);
+            if (m) {
+                show(m);
+            }
+        }
+    };
+
+    if (thread) {
+        return (
+            <EmailThread
+                row={thread}
+                onBack={() => setThread(undefined)}
+            />
+        );
+    }
 
     const icon = (r: ChatRow) => {
         if (r.kind === 'dm') {
@@ -149,7 +194,7 @@ export default function MessagesScreen() {
                 >{intl.formatMessage({id: 'flow.messages.title', defaultMessage: 'Messages'})}</Text>
                 <Pressable
                     style={styles.todaybtn}
-                    onPress={newDm}
+                    onPress={onNew}
                     accessibilityRole='button'
                     testID='messages.new'
                 >
@@ -165,7 +210,28 @@ export default function MessagesScreen() {
                     <Me/>
                 </Pressable>
             </View>
-            <ScrollView contentContainerStyle={{paddingBottom: insets.bottom + 180}}>
+            <View style={seg.seg}>
+                {(['chats', 'email'] as Seg[]).map((k) => (
+                    <Pressable
+                        key={k}
+                        style={[seg.b, tab === k && seg.on]}
+                        onPress={() => setTab(k)}
+                        accessibilityRole='tab'
+                        accessibilityState={{selected: tab === k}}
+                        testID={`messages.seg.${k}`}
+                    >
+                        <Text style={[seg.t, tab === k && seg.tOn]}>{intl.formatMessage(segMessages[k])}</Text>
+                    </Pressable>
+                ))}
+            </View>
+            {tab === 'email' && (
+                <EmailList
+                    onOpen={setThread}
+                    onToast={show}
+                    bottom={insets.bottom + 180}
+                />
+            )}
+            {tab === 'chats' && <ScrollView contentContainerStyle={{paddingBottom: insets.bottom + 180}}>
                 {g.priority.length > 0 && section('pri', intl.formatMessage({id: 'flow.messages.priority', defaultMessage: 'Priority'}), g.priority)}
                 {section('ch', intl.formatMessage({id: 'flow.messages.channels', defaultMessage: 'Channels'}), g.channels)}
                 {section('dm', intl.formatMessage({id: 'flow.messages.dms', defaultMessage: 'Direct messages'}), g.dms, (
@@ -178,7 +244,13 @@ export default function MessagesScreen() {
                         <Text style={styles.cn}>{intl.formatMessage({id: 'flow.messages.start', defaultMessage: 'Start a new message'})}</Text>
                     </Pressable>
                 ))}
-            </ScrollView>
+            </ScrollView>}
+            <Composer
+                visible={composing}
+                onClose={() => setComposing(false)}
+                onDone={show}
+            />
+            {toast}
         </View>
     );
 }
