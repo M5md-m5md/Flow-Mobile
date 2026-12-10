@@ -118,7 +118,6 @@ const UserItem = ({
     const customStatusExpired = isCustomStatusExpired(user);
 
     let displayName = displayUsername(user, locale, teammateNameDisplay);
-    const showTeammateDisplay = displayName !== user?.username;
     if (isCurrentUser) {
         displayName = intl.formatMessage({id: 'channel_header.directchannel.you', defaultMessage: '{displayName} (you)'}, {displayName});
     }
@@ -173,14 +172,6 @@ const UserItem = ({
                             testID={`${userItemTestId}.display_name`}
                         >
                             {nonBreakingString(displayName)}
-                            {Boolean(showTeammateDisplay) && Boolean(user?.username) && (
-                                <Text
-                                    style={style.rowUsername}
-                                    testID={`${userItemTestId}.username`}
-                                >
-                                    {nonBreakingString(` @${user?.username}`)}
-                                </Text>
-                            )}
                             {deactivated && (
                                 <Text
                                     style={style.rowUsername}

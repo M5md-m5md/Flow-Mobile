@@ -84,7 +84,8 @@ const EMAIL_FIELD = 'email';
 const NICKNAME_FIELD = 'nickname';
 const POSITION_FIELD = 'position';
 
-const profileKeys = [FIRST_NAME_FIELD, LAST_NAME_FIELD, USERNAME_FIELD, EMAIL_FIELD, NICKNAME_FIELD, POSITION_FIELD];
+// Flow: the username stays on the account (Mattermost needs it) but is never shown.
+const profileKeys = [FIRST_NAME_FIELD, LAST_NAME_FIELD, EMAIL_FIELD, NICKNAME_FIELD, POSITION_FIELD];
 
 export const getFieldKey = (key: string) => `${CUSTOM_ATTRS_PREFIX}.${key}`;
 

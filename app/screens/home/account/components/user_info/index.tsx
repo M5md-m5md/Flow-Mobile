@@ -37,21 +37,15 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
             fontFamily: 'Metropolis-SemiBold',
             marginTop: 16,
         },
-        textUserName: {
-            fontSize: 16,
-            lineHeight: 24,
-            color: theme.sidebarText,
-            fontFamily: 'OpenSans',
-            marginTop: 4,
-        },
     };
 });
 
-const AccountUserInfo = ({user, showFullName, theme}: Props) => {
+// Flow: the name only, never the @username (the account keeps one server-side).
+const AccountUserInfo = ({user, theme}: Props) => {
     const styles = getStyleSheet(theme);
+    const fullName = `${user.firstName} ${user.lastName}`.trim();
     const nickName = user.nickname ? ` (${user.nickname})` : '';
-    const title = `${user.firstName} ${user.lastName}${nickName}`;
-    const userName = `@${user.username}`;
+    const title = fullName ? `${fullName}${nickName}` : user.nickname;
     const accountUserInfoTestId = `account.user_info.${user.id}`;
 
     return (
@@ -65,7 +59,7 @@ const AccountUserInfo = ({user, showFullName, theme}: Props) => {
                 statusSize={24}
                 testID={`${accountUserInfoTestId}.profile_picture`}
             />
-            {showFullName &&
+            {Boolean(title) &&
             <Text
                 style={styles.textFullName}
                 testID={`${accountUserInfoTestId}.display_name`}
@@ -73,12 +67,6 @@ const AccountUserInfo = ({user, showFullName, theme}: Props) => {
                 {title}
             </Text>
             }
-            <Text
-                style={showFullName ? styles.textUserName : styles.textFullName}
-                testID={`${accountUserInfoTestId}.username`}
-            >
-                {`${userName}`}
-            </Text>
         </View>
     );
 };

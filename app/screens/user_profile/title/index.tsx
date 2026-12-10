@@ -133,9 +133,6 @@ const UserProfileTitle = ({
         onPress,
     );
 
-    const hideUsername = override || (displayName && displayName === user.username);
-    const prefix = hideUsername ? '@' : '';
-
     return (
         <>
             {headerText &&
@@ -173,17 +170,8 @@ const UserProfileTitle = ({
                         style={styles.displayName}
                         testID='user_profile.display_name'
                     >
-                        {nonBreakingString(`${prefix}${displayName}`)}
+                        {nonBreakingString(displayName)}
                     </Text>
-                    {!hideUsername &&
-                    <Text
-                        numberOfLines={1}
-                        style={styles.username}
-                        testID='user_profile.username'
-                    >
-                        {`@${user.username}`}
-                    </Text>
-                    }
                 </View>
             </View>
         </>
