@@ -34,21 +34,22 @@ export function readActionFor(item: DeckItem): 'markChannelAsRead' | 'markThread
     return item.kind === 'thread' ? 'markThreadAsRead' : 'markChannelAsRead';
 }
 
-export type DeckState = {
-    queue: DeckItem[];
+// Generic over the card type: the Needs you deck holds DeckItems, the sample decks their own cards.
+export type DeckState<T = DeckItem> = {
+    queue: T[];
     total: number;
     read: number;
 
     // The last swipe, for Undo. A read is held here (not sent) until the next swipe or the deck closes.
-    last?: {result: 'read' | 'later'; item: DeckItem};
+    last?: {result: 'read' | 'later'; item: T};
 };
 
-export const initDeck = (items: DeckItem[]): DeckState => ({queue: items, total: items.length, read: 0});
+export const initDeck = <T>(items: T[]): DeckState<T> => ({queue: items, total: items.length, read: 0});
 
 /** The read that is waiting to be sent: it becomes final when the next swipe replaces it. */
-export const pendingRead = (s: DeckState) => (s.last?.result === 'read' ? s.last.item : undefined);
+export const pendingRead = <T>(s: DeckState<T>) => (s.last?.result === 'read' ? s.last.item : undefined);
 
-export function swipe(s: DeckState, result: 'read' | 'later'): DeckState {
+export function swipe<T>(s: DeckState<T>, result: 'read' | 'later'): DeckState<T> {
     const [item, ...rest] = s.queue;
     if (!item) {
         return s;
@@ -59,7 +60,7 @@ export function swipe(s: DeckState, result: 'read' | 'later'): DeckState {
     return {...s, queue: [...rest, item], last: {result, item}};
 }
 
-export function undo(s: DeckState): DeckState {
+export function undo<T>(s: DeckState<T>): DeckState<T> {
     if (!s.last) {
         return s;
     }
@@ -71,11 +72,11 @@ export function undo(s: DeckState): DeckState {
 }
 
 /** Mark every remaining card read. Returns the items to send, the pending one included. */
-export function markAll(s: DeckState): {state: DeckState; toSend: DeckItem[]} {
+export function markAll<T>(s: DeckState<T>): {state: DeckState<T>; toSend: T[]} {
     const pending = pendingRead(s);
     const toSend = pending ? [pending, ...s.queue] : s.queue;
     return {state: {...s, queue: [], read: s.read + s.queue.length, last: undefined}, toSend};
 }
 
 /** The pending read has been sent: Undo is no longer possible. */
-export const settle = (s: DeckState): DeckState => ({...s, last: undefined});
+export const settle = <T>(s: DeckState<T>): DeckState<T> => ({...s, last: undefined});

@@ -1,104 +1,121 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useMemo} from 'react';
-import {StyleSheet, Text, View} from 'react-native';
+import React, {useMemo, useState} from 'react';
+import {useIntl} from 'react-intl';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
 
-import {useTheme} from '@context/theme';
+import {eventsOn, hourOf, type CalEvent} from '../calendar/events';
+import {usePalette, type Palette} from '../perch/palette';
 
-import {groupStyles, iosColors} from './ios';
-import {Chevron} from './needs_row';
-import Sym from './sym';
+import {railLabels, railPct} from './rail';
 
-// shortcut: STATIC placeholder, hard-coded and wired to nothing. Replace EVENTS / NOW / NEXT /
-// INVITES with a calendar source when there is one; the layout already takes minutes-since-midnight.
-const h = (hour: number, min = 0) => (hour * 60) + min;
-const DAY_START = h(8);
-const DAY_END = h(21);
-type Tone = 'blue' | 'indigo' | 'orange' | 'teal';
-const EVENTS: Array<{from: number; to: number; tone?: Tone; invite?: boolean}> = [
-    {from: h(9), to: h(9, 30), tone: 'blue'},
-    {from: h(11), to: h(12), tone: 'indigo'},
-    {from: h(13, 30), to: h(14, 15), tone: 'orange'},
-    {from: h(15, 30), to: h(16), tone: 'teal'},
-    {from: h(16, 30), to: h(17, 15), invite: true},
-];
-const NOW = h(8, 52);
-const NEXT = 'Standup at 9 AM';
-const NEXT_IN = 'in 8 min';
-const INVITES = 2;
-const AXIS = ['8 AM', '11', '2 PM', '5', '9 PM'];
+const getStyles = (p: Palette) => StyleSheet.create({
+    rail: {paddingHorizontal: 20, paddingTop: 14},
+    track: {height: 30},
+    ln: {position: 'absolute', left: 0, right: 0, top: 14, height: 2, borderRadius: 1, backgroundColor: p.line},
+    blk: {position: 'absolute', top: 8, height: 14, borderRadius: 7, minWidth: 22, backgroundColor: p.railBusy},
+    next: {backgroundColor: p.railNext},
+    inv: {backgroundColor: p.canvas, borderWidth: 2, borderColor: p.green},
+    sel: {borderWidth: 2, borderColor: p.teal},
+    pin: {position: 'absolute', top: -10, width: 18, height: 18, marginLeft: -9, borderRadius: 9, backgroundColor: p.green, alignItems: 'center', justifyContent: 'center'},
+    pinText: {color: '#FFFFFF', fontSize: 11, fontWeight: '800'},
+    now: {position: 'absolute', top: 0, width: 2, height: 30, marginLeft: -1, borderRadius: 1, backgroundColor: p.text},
+    labels: {height: 18, marginTop: 4},
+    label: {position: 'absolute', width: 60, marginLeft: -30, textAlign: 'center', fontSize: 12, color: p.faint},
+    labelB: {color: p.text, fontWeight: '700'},
+    labelG: {color: p.green, fontWeight: '700'},
+    sum: {fontSize: 15, paddingTop: 10, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: p.line, color: p.text},
+    sumB: {fontWeight: '600'},
+    sumS: {color: p.faint},
+});
 
-const pct = (min: number) => `${((min - DAY_START) / (DAY_END - DAY_START)) * 100}%` as const;
+const short = (intl: ReturnType<typeof useIntl>, ms: number) => intl.formatTime(ms, {hour: 'numeric', minute: '2-digit'}).replace(/\s?[AP]M$/i, '');
 
-/** Today's calendar card: the 8 AM–9 PM rail, the next meeting, and the invites row. */
-export default function CalendarRail() {
-    const theme = useTheme();
-    const c = iosColors(theme);
-    const g = groupStyles(c);
-    const styles = useMemo(() => StyleSheet.create({
-        cal: {paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10},
-        rail: {height: 30},
-        track: {position: 'absolute', left: 0, right: 0, top: 14, height: 2, borderRadius: 1, backgroundColor: c.fill},
-        ev: {position: 'absolute', top: 5, height: 20, borderRadius: 6},
-        invite: {borderWidth: 1.5, borderColor: c.green},
-        now: {position: 'absolute', top: 0, width: 2, height: 30, borderRadius: 1, backgroundColor: c.red},
-        nowDot: {position: 'absolute', top: -3, left: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: c.red},
-        axis: {flexDirection: 'row', justifyContent: 'space-between', marginTop: 6},
-        axisText: {fontSize: 11, color: c.label2, fontVariant: ['tabular-nums']},
-        next: {fontSize: 15, fontWeight: '600', color: c.label, marginTop: 10},
-        nextIn: {fontWeight: '400', color: c.label2},
-        inset: {marginLeft: 16},
-    }), [c.fill, c.green, c.red, c.label, c.label2]);
+/** Today's 7 AM to 8 PM rail: grey blocks, the next one darker, an unanswered invite outlined, the now line. */
+export default function CalendarRail({events}: {events: CalEvent[]}) {
+    const intl = useIntl();
+    const p = usePalette();
+    const styles = useMemo(() => getStyles(p), [p]);
+    const [sel, setSel] = useState<string | undefined>();
+    const now = Date.now();
+    const blocks = eventsOn(events, 0, now).filter((e) => !e.allDay);
+    const next = blocks.find((e) => !e.invite && e.start > now);
+    const inv = blocks.find((e) => e.invite);
+    const labels = railLabels(hourOf(now), next && {h: hourOf(next.start), txt: short(intl, next.start)}, inv && {h: hourOf(inv.start), txt: short(intl, inv.start)});
+    const selected = blocks.find((b) => b.id === sel);
+    const freeAfter = blocks.filter((b) => !b.invite).reduce((m, b) => Math.max(m, b.end), 0);
+    const time = (ms: number) => intl.formatTime(ms, {hour: 'numeric', minute: '2-digit'});
+
+    let sum;
+    if (selected) {
+        sum = (
+            <>
+                <Text style={styles.sumB}>{selected.title}</Text>
+                <Text style={styles.sumS}>{` · ${short(intl, selected.start)} to ${time(selected.end)}${selected.who ? ` · ${selected.who}` : ''}`}</Text>
+            </>
+        );
+    } else if (next) {
+        sum = (
+            <>
+                <Text style={styles.sumB}>{`${next.title} ${time(next.start)}`}</Text>
+                <Text style={styles.sumS}>{` · ${intl.formatMessage({id: 'flow.today.free_after', defaultMessage: 'free after {time}'}, {time: short(intl, freeAfter)})}`}</Text>
+            </>
+        );
+    } else {
+        sum = <Text style={styles.sumS}>{intl.formatMessage({id: 'flow.today.free_all_day', defaultMessage: 'Nothing left today · free all day'})}</Text>;
+    }
 
     return (
         <View
-            style={g.group}
+            style={styles.rail}
             testID='today.calendar_rail'
         >
-            <View style={styles.cal}>
-                <View style={styles.rail}>
-                    <View style={styles.track}/>
-                    {EVENTS.map((e) => (
-                        <View
-                            key={e.from}
-                            style={[
-                                styles.ev,
-                                {left: pct(e.from), width: pct(DAY_START + (e.to - e.from))},
-                                e.invite ? styles.invite : {backgroundColor: e.tone === 'blue' ? c.accent : c[e.tone!]},
-                            ]}
-                        />
-                    ))}
-                    <View style={[styles.now, {left: pct(NOW)}]}>
-                        <View style={styles.nowDot}/>
-                    </View>
-                </View>
-                <View style={styles.axis}>
-                    {AXIS.map((t) => (
-                        <Text
-                            key={t}
-                            style={styles.axisText}
-                        >{t}</Text>
-                    ))}
-                </View>
-                <Text style={styles.next}>
-                    {NEXT}
-                    <Text style={styles.nextIn}>{` · ${NEXT_IN}`}</Text>
-                </Text>
+            <View style={styles.track}>
+                <View style={styles.ln}/>
+                {blocks.map((b) => {
+                    const left = railPct(hourOf(b.start));
+                    const right = railPct(hourOf(b.end));
+                    return (
+                        <React.Fragment key={b.id}>
+                            <Pressable
+                                style={[
+                                    styles.blk,
+                                    b === next && styles.next,
+                                    b.invite && styles.inv,
+                                    sel === b.id && styles.sel,
+                                    {left: `${left}%`, width: `${Math.max(0, right - left)}%`},
+                                ]}
+                                hitSlop={{top: 12, bottom: 12}}
+                                onPress={() => setSel(sel === b.id ? undefined : b.id)}
+                                accessibilityRole='button'
+                                accessibilityLabel={b.title}
+                            />
+                            {b.invite && (
+                                <View
+                                    style={[styles.pin, {left: `${(left + right) / 2}%`}]}
+                                    pointerEvents='none'
+                                >
+                                    <Text style={styles.pinText}>{'?'}</Text>
+                                </View>
+                            )}
+                        </React.Fragment>
+                    );
+                })}
+                <View style={[styles.now, {left: `${railPct(hourOf(now))}%`}]}/>
             </View>
-            <View style={[g.separator, styles.inset]}/>
-            <View style={g.cell}>
-                <View style={[g.iconTile, {backgroundColor: c.green}]}>
-                    <Sym
-                        sf='calendar'
-                        icon='calendar-outline'
-                        size={17}
-                        color='#FFFFFF'
-                    />
-                </View>
-                <Text style={g.cellText}>{`${INVITES} meeting invites waiting`}</Text>
-                <Chevron color={c.label3}/>
+            <View style={styles.labels}>
+                {labels.map((l) => (
+                    <Text
+                        key={`${l.txt}:${l.h}`}
+                        style={[styles.label, {left: `${railPct(l.h)}%`}, l.cls === 'b' && styles.labelB, l.cls === 'g' && styles.labelG]}
+                    >{l.txt}</Text>
+                ))}
             </View>
+            <Text
+                style={styles.sum}
+                numberOfLines={1}
+            >{sum}</Text>
         </View>
     );
 }

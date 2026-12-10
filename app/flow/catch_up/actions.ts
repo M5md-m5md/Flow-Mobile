@@ -4,7 +4,11 @@
 import {markChannelAsViewed} from '@actions/local/channel';
 import {updateThread} from '@actions/local/thread';
 import {markChannelAsRead} from '@actions/remote/channel';
+import {createPost} from '@actions/remote/post';
 import {markThreadAsRead} from '@actions/remote/thread';
+import DatabaseManager from '@database/manager';
+import {getPostById} from '@queries/servers/post';
+import {getCurrentUserId} from '@queries/servers/system';
 
 import {readActionFor, type DeckItem} from './deck';
 
@@ -47,4 +51,24 @@ export async function retryQueuedReads() {
     const queued = [...failed.values()];
     await Promise.all(queued.map(({serverUrl, item}) => sendOne(serverUrl, item)));
     return failed.size;
+}
+
+/** Post a typed reply from a card: into the thread for a thread card, else into the channel. */
+export async function sendReply(serverUrl: string, item: DeckItem, message: string) {
+    const database = DatabaseManager.serverDatabases[serverUrl]?.database;
+    if (!database) {
+        return false;
+    }
+    let channelId = item.channelId;
+    let rootId = '';
+    if (item.kind === 'thread') {
+        channelId = (await getPostById(database, item.threadId!))?.channelId;
+        rootId = item.threadId!;
+    }
+    if (!channelId) {
+        return false;
+    }
+    const userId = await getCurrentUserId(database);
+    const {error} = await createPost(serverUrl, {user_id: userId, channel_id: channelId, root_id: rootId, message} as Post);
+    return !error;
 }
