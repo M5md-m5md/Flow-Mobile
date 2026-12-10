@@ -3,7 +3,7 @@
 
 import {useDatabase} from '@nozbe/watermelondb/react';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {useIntl} from 'react-intl';
+import {defineMessages, useIntl} from 'react-intl';
 import {DeviceEventEmitter, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
@@ -47,7 +47,7 @@ const getStyles = (p: Palette) => StyleSheet.create({
     badge: {position: 'absolute', top: -2, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: p.red, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center'},
     badgeText: {color: '#FFFFFF', fontSize: 11, fontWeight: '700'},
     hero: {flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 20, borderBottomWidth: 1, borderBottomColor: p.line},
-    num: {fontSize: 76, lineHeight: 72, fontWeight: '700', color: p.green, letterSpacing: -3},
+    num: {fontSize: 76, lineHeight: 68, fontWeight: '700', color: p.green, letterSpacing: -3},
     lab: {fontSize: 17, fontWeight: '600', color: p.green, marginTop: 6},
     chips: {flex: 1, flexDirection: 'row', gap: 5, alignItems: 'center', overflow: 'hidden'},
     pchip: {flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: p.card2, borderRadius: 999, paddingVertical: 4, paddingLeft: 4, paddingRight: 9, flexShrink: 1},
@@ -62,6 +62,11 @@ const getStyles = (p: Palette) => StyleSheet.create({
     ckText: {color: p.green, fontSize: 24},
     acH: {fontSize: 24, fontWeight: '700', letterSpacing: -0.5, color: p.text},
     acP: {fontSize: 15, color: p.dim, marginTop: 6},
+    acS: {fontSize: 13, color: p.faint, marginTop: 8},
+});
+
+const messages = defineMessages({
+    arrived: {id: 'flow.today.arrived', defaultMessage: '{n} arrived · none interrupted you'},
 });
 
 const SAMPLE: Record<Bucket, {cards: SampleCard[]; scope: string; name: string}> = {
@@ -224,6 +229,7 @@ export default function TodayScreen() {
                         <View style={styles.ck}><Text style={styles.ckText}>{'✓'}</Text></View>
                         <Text style={styles.acH}>{intl.formatMessage({id: 'flow.today.nothing', defaultMessage: 'Nothing needs you'})}</Text>
                         <Text style={styles.acP}>{intl.formatMessage({id: 'flow.today.handled', defaultMessage: 'Everything that arrived today is handled.'})}</Text>
+                        <Text style={styles.acS}>{intl.formatMessage(messages.arrived, {n: QUIET.total})}</Text>
                     </View>
                 ) : (
                     <>

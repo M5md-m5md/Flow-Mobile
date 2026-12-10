@@ -17,7 +17,7 @@ const getStyles = (p: Palette) => StyleSheet.create({
     blk: {position: 'absolute', top: 8, height: 14, borderRadius: 7, minWidth: 22, backgroundColor: p.railBusy},
     next: {backgroundColor: p.railNext},
     inv: {backgroundColor: p.canvas, borderWidth: 2, borderColor: p.green},
-    sel: {borderWidth: 2, borderColor: p.teal},
+    sel: {position: 'absolute', top: -4, left: -4, right: -4, bottom: -4, borderRadius: 11, borderWidth: 2, borderColor: p.teal}, // the design's outline, offset 2
     pin: {position: 'absolute', top: -10, width: 18, height: 18, marginLeft: -9, borderRadius: 9, backgroundColor: p.green, alignItems: 'center', justifyContent: 'center'},
     pinText: {color: '#FFFFFF', fontSize: 11, fontWeight: '800'},
     now: {position: 'absolute', top: 0, width: 2, height: 30, marginLeft: -1, borderRadius: 1, backgroundColor: p.text},
@@ -83,14 +83,15 @@ export default function CalendarRail({events}: {events: CalEvent[]}) {
                                     styles.blk,
                                     b === next && styles.next,
                                     b.invite && styles.inv,
-                                    sel === b.id && styles.sel,
                                     {left: `${left}%`, width: `${Math.max(0, right - left)}%`},
                                 ]}
                                 hitSlop={{top: 12, bottom: 12}}
                                 onPress={() => setSel(sel === b.id ? undefined : b.id)}
                                 accessibilityRole='button'
                                 accessibilityLabel={b.title}
-                            />
+                            >
+                                {sel === b.id && <View style={styles.sel}/>}
+                            </Pressable>
                             {b.invite && (
                                 <View
                                     style={[styles.pin, {left: `${(left + right) / 2}%`}]}
