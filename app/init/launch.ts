@@ -5,9 +5,7 @@ import {AppState, DeviceEventEmitter, Linking, Platform} from 'react-native';
 import {Notifications} from 'react-native-notifications';
 
 import {removePosts} from '@actions/local/post';
-import {switchToChannelById} from '@actions/remote/channel';
 import {appEntry, pushNotificationEntry} from '@actions/remote/entry';
-import {fetchAndSwitchToThread} from '@actions/remote/thread';
 import LocalConfig from '@assets/config.json';
 import {DeepLink, Events, Launch, PushNotification, Screens} from '@constants';
 import {PostTypes} from '@constants/post';
@@ -15,7 +13,7 @@ import {getDefaultThemeByAppearance} from '@context/theme';
 import DatabaseManager from '@database/manager';
 import {getActiveServerUrl, getServerCredentials} from '@init/credentials';
 import PerformanceMetricsManager from '@managers/performance_metrics_manager';
-import {getLastViewedChannelIdAndServer, getLastViewedTeamIdAndServer, getLastViewedThreadIdAndServer, getOnboardingViewed} from '@queries/app/global';
+import {getLastViewedTeamIdAndServer, getOnboardingViewed} from '@queries/app/global';
 import {getActiveServer, getAllServers, getServer} from '@queries/app/servers';
 import {queryPostsByType} from '@queries/servers/post';
 import {getThemeForCurrentTeam} from '@queries/servers/preference';
@@ -244,19 +242,9 @@ async function determineAuthenticatedRoute(props: LaunchProps): Promise<ExpoRout
         }
         case Launch.Normal:
             if (props.coldStart) {
-                const lastViewedChannel = await getLastViewedChannelIdAndServer();
-                const lastViewedThread = await getLastViewedThreadIdAndServer();
-
-                if (lastViewedThread && lastViewedThread.server_url === props.serverUrl && lastViewedThread.thread_id) {
-                    PerformanceMetricsManager.setLoadTarget('THREAD');
-                    fetchAndSwitchToThread(props.serverUrl!, lastViewedThread.thread_id);
-                } else if (lastViewedChannel && lastViewedChannel.server_url === props.serverUrl && lastViewedChannel.channel_id) {
-                    PerformanceMetricsManager.setLoadTarget('CHANNEL');
-                    switchToChannelById(props.serverUrl!, lastViewedChannel.channel_id);
-                } else {
-                    PerformanceMetricsManager.setLoadTarget('HOME');
-                }
-
+                // Flow: a cold launch opens on Home (Today). Upstream restored the last viewed channel or thread
+                // here, and that navigation goes through channel_list, which focused the Messages tab.
+                PerformanceMetricsManager.setLoadTarget('HOME');
                 appEntry(props.serverUrl!);
             }
             break;

@@ -10,7 +10,8 @@ small hooks into it and will conflict on an upstream pull. Keep this list curren
 | `ios/Mattermost/Info.plist` | Adds the Google sign-in URL scheme (placeholder `com.googleusercontent.apps.FLOW_GOOGLE_REVERSED_CLIENT_ID`). Upstream's `UIDesignRequiresCompatibility = true` (added in #9149) is removed so the app gets the iOS 26 design: the floating Liquid Glass tab bar, glass navigation bars, sheets, alerts and switches. |
 | `app/routes/(authenticated)/(home)/channel_list.tsx` | Renders Flow's Messages list (`app/flow/messages`). Upstream's `ChannelList` stays mounted inside a `display: none` view so its effects (team selection, ToS, user refetch, back handler, app review) still run. |
 | `app/routes/+native-intent.ts` | Ignores the Google Calendar sign-in redirect (`com.googleusercontent.apps.…`) so it is never treated as a deep link. |
-| `app/routes/(authenticated)/(home)/index.tsx` | Was a redirect; now IS the Home tab and renders Today (native tabs cannot focus a hidden route). A deep-link or notification launch still navigates to `channel_list` with its launch props. |
+| `app/routes/(authenticated)/(home)/index.tsx` | Was a redirect; now IS the Home tab and renders Today (native tabs cannot focus a hidden route). A deep-link or notification launch still navigates to `channel_list` with its launch props; any other launch type (add-server after a login) stays on Home. |
+| `app/init/launch.ts` | A cold `Launch.Normal` start no longer restores the last viewed channel or thread: that navigation goes through `channel_list` and focused the Messages tab, so the app opened on Messages instead of Home. |
 
 New route files (not upstream):
 - `app/routes/(authenticated)/(home)/owed.tsx`, `calendar.tsx` — the Owed and Calendar tabs.
