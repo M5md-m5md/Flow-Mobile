@@ -12,8 +12,10 @@ import DatabaseManager from '@database/manager';
 import {getChannelById, getMyChannel} from '@queries/servers/channel';
 import {getCurrentUserId} from '@queries/servers/system';
 import {getIsCRTEnabled, getThreadById} from '@queries/servers/thread';
-import {getTeammateNameDisplay, getUserById} from '@queries/servers/user';
+import {getUserById} from '@queries/servers/user';
 import {displayUsername, getUserIdFromChannelName} from '@utils/user';
+
+import {channelNames, mentionedUsers, personName, withNames} from '../perch/names';
 
 import type {DeckItem} from './deck';
 import type PostModel from '@typings/database/models/servers/post';
@@ -53,9 +55,7 @@ const recentPosts = (database: Database, clauses: Q.Clause[]) => database.get<Po
 ).fetch();
 
 async function loadCard(serverUrl: string, database: Database, item: DeckItem, fetchIfEmpty: boolean): Promise<CardData | undefined> {
-    const [crt, currentUserId, nameDisplay] = await Promise.all([
-        getIsCRTEnabled(database), getCurrentUserId(database), getTeammateNameDisplay(database),
-    ]);
+    const [crt, currentUserId] = await Promise.all([getIsCRTEnabled(database), getCurrentUserId(database)]);
 
     let channelId = item.channelId!;
     let rootId = '';
@@ -105,13 +105,15 @@ async function loadCard(serverUrl: string, database: Database, item: DeckItem, f
         fetchMissingProfilesByIds(serverUrl, missing);
     }
 
+    // People by full name, in the author line and in @-mentions (perch/names), whatever the server setting.
+    const mentioned = await mentionedUsers(database, [...posts.map((p) => p.message), rootPost?.message ?? '']);
     const messages: CardMessage[] = posts.map((p) => ({
         id: p.id,
-        message: p.message,
+        message: withNames(p.message, mentioned),
         createAt: p.createAt,
         isNew: p.createAt > lastViewedAt,
         author: users.get(p.userId),
-        authorName: displayUsername(users.get(p.userId), undefined, nameDisplay),
+        authorName: personName(users.get(p.userId)) || displayUsername(undefined),
     }));
     const shownNew = messages.filter((m) => m.isNew).length;
     newTotal = Math.max(newTotal, shownNew);
@@ -127,10 +129,11 @@ async function loadCard(serverUrl: string, database: Database, item: DeckItem, f
         tile = 'gm';
     }
 
+    const channelName = (await channelNames(database, [channel], currentUserId)).get(channel.id) ?? channel.displayName;
     return {
         tile,
-        title: rootPost ? (rootPost.message.split('\n')[0] || channel.displayName) : channel.displayName,
-        channelName: channel.displayName,
+        title: rootPost ? (withNames(rootPost.message.split('\n')[0], mentioned) || channelName) : channelName,
+        channelName,
         channelId,
         rootId,
         dmUser,

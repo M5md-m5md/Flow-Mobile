@@ -6,10 +6,12 @@ import {useEffect, useState} from 'react';
 
 import {getChannelById} from '@queries/servers/channel';
 import {getPostById} from '@queries/servers/post';
+import {getCurrentUserId} from '@queries/servers/system';
 
 import {observeCatchUpItems} from '../catch_up/queries';
 import {unreadCount} from '../messages/group';
 import {observeChatRows} from '../messages/queries';
+import {channelNames} from '../perch/names';
 
 import type {DeckItem} from '../catch_up/deck';
 
@@ -50,7 +52,8 @@ export function useChips(items: DeckItem[], max = 5) {
                 channelId = (await getPostById(database, item.threadId!))?.channelId;
             }
             const channel = channelId ? await getChannelById(database, channelId) : undefined;
-            return {key: item.key, name: channel?.displayName ?? ''};
+            const name = channel ? (await channelNames(database, [channel], await getCurrentUserId(database))).get(channel.id) : '';
+            return {key: item.key, name: name ?? ''};
         };
         Promise.all(items.slice(0, max).map(load)).then((c) => !cancelled && setChips(c.filter((x) => x.name)));
         return () => {

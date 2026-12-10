@@ -2,21 +2,23 @@
 // See LICENSE.txt for license information.
 
 import {Q, type Database} from '@nozbe/watermelondb';
-import {combineLatest, type Observable} from 'rxjs';
+import {combineLatest, from, type Observable} from 'rxjs';
 import {map, switchMap} from 'rxjs/operators';
 
 import {General} from '@constants';
 import {MM_TABLES} from '@constants/database';
-import {observeCurrentTeamId} from '@queries/servers/system';
+import {observeCurrentTeamId, observeCurrentUserId} from '@queries/servers/system';
 
 import {queryCatchUpChannels} from '../catch_up/queries';
+import {channelNames} from '../perch/names';
 
 import type {ChatRow} from './group';
 import type CategoryChannelModel from '@typings/database/models/servers/category_channel';
 import type ChannelModel from '@typings/database/models/servers/channel';
 import type MyChannelModel from '@typings/database/models/servers/my_channel';
+import type UserModel from '@typings/database/models/servers/user';
 
-const {SERVER: {CATEGORY, CATEGORY_CHANNEL, CHANNEL, MY_CHANNEL}} = MM_TABLES;
+const {SERVER: {CATEGORY, CATEGORY_CHANNEL, CHANNEL, MY_CHANNEL, USER}} = MM_TABLES;
 
 const kindOf = (type: string): ChatRow['kind'] => {
     if (type === General.DM_CHANNEL) {
@@ -25,9 +27,15 @@ const kindOf = (type: string): ChatRow['kind'] => {
     return type === General.GM_CHANNEL ? 'group' : 'ch';
 };
 
-/** Every channel, DM and group the user is in on the current team, with unread state and favourites. */
-export const observeChatRows = (database: Database): Observable<ChatRow[]> => observeCurrentTeamId(database).pipe(
-    switchMap((teamId) => combineLatest([
+const withChannelNames = async (database: Database, me: string, channels: ChannelModel[], mine: MyChannelModel[], unread: MyChannelModel[], favs: CategoryChannelModel[]) =>
+    [channels, mine, unread, favs, await channelNames(database, channels, me)] as const;
+
+/**
+ * Every channel, DM and group the user is in on the current team, with unread state and favourites.
+ * DMs and groups are named by their people's full names (perch/names).
+ */
+export const observeChatRows = (database: Database): Observable<ChatRow[]> => combineLatest([observeCurrentTeamId(database), observeCurrentUserId(database)]).pipe(
+    switchMap(([teamId, me]) => combineLatest([
         database.get<ChannelModel>(CHANNEL).query(
             Q.where('delete_at', 0),
             Q.where('team_id', Q.oneOf([teamId, ''])),
@@ -39,8 +47,9 @@ export const observeChatRows = (database: Database): Observable<ChatRow[]> => ob
         database.get<CategoryChannelModel>(CATEGORY_CHANNEL).query(
             Q.on(CATEGORY, Q.and(Q.where('type', 'favorites'), Q.where('team_id', teamId))),
         ).observe(),
-    ])),
-    map(([channels, mine, unread, favs]) => {
+        database.get<UserModel>(USER).query().observeWithColumns(['first_name', 'last_name', 'nickname']), // renames a DM once its person loads
+    ]).pipe(switchMap(([channels, mine, unread, favs]) => from(withChannelNames(database, me, channels, mine, unread, favs))))),
+    map(([channels, mine, unread, favs, names]) => {
         const member = new Map(mine.map((m) => [m.id, m]));
         const unreadIds = new Set(unread.map((m) => m.id));
         const favIds = new Set(favs.map((f) => f.channelId));
@@ -53,14 +62,14 @@ export const observeChatRows = (database: Database): Observable<ChatRow[]> => ob
             const isUnread = unreadIds.has(c.id);
             rows.push({
                 id: c.id,
-                name: c.displayName || c.name,
+                name: names.get(c.id) ?? (c.displayName || c.name),
                 kind: kindOf(c.type),
                 priv: c.type === General.PRIVATE_CHANNEL,
                 unread: isUnread,
                 count: isUnread ? (m.mentionsCount || m.messageCount) : 0,
                 lastAt: m.lastPostAt,
                 fav: favIds.has(c.id),
-                people: c.type === General.GM_CHANNEL ? c.displayName.split(',').length : undefined,
+                people: c.type === General.GM_CHANNEL ? (names.get(c.id) ?? c.displayName).split(',').length : undefined,
             });
         }
         return rows;
