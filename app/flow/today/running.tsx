@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useMemo, useState} from 'react';
-import {useIntl} from 'react-intl';
+import {defineMessages, useIntl} from 'react-intl';
 import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
@@ -30,11 +30,14 @@ export const getListStyles = (p: Palette) => StyleSheet.create({
     tagm: {fontSize: 10, fontWeight: '700', letterSpacing: 0.6, color: p.dim, backgroundColor: p.card2, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden'},
 });
 
-const GROUPS: Array<[RunItem['state'], string, string]> = [
-    ['wait', 'flow.running.wait', 'Waiting on you'],
-    ['run', 'flow.running.run', 'Running'],
-    ['done', 'flow.running.done', 'Completed'],
-];
+// defineMessages keeps the ids static: babel-plugin-formatjs fails the release bundle on a dynamic {id, defaultMessage}.
+const groupMessages = defineMessages({
+    wait: {id: 'flow.running.wait', defaultMessage: 'Waiting on you'},
+    run: {id: 'flow.running.run', defaultMessage: 'Running'},
+    done: {id: 'flow.running.done', defaultMessage: 'Completed'},
+});
+
+const GROUPS: Array<RunItem['state']> = ['wait', 'run', 'done'];
 
 /** Running, from Today's clock button: what Perch is doing. Sample data. */
 export default function Running({onBack}: {onBack: () => void}) {
@@ -58,7 +61,7 @@ export default function Running({onBack}: {onBack: () => void}) {
                 <Text style={styles.title}>{intl.formatMessage({id: 'flow.running.title', defaultMessage: 'Running'})}</Text>
             </View>
             <ScrollView contentContainerStyle={{paddingBottom: insets.bottom + 40}}>
-                {GROUPS.map(([state, id, def]) => {
+                {GROUPS.map((state) => {
                     const list = RUNNING.filter((r) => r.state === state);
                     if (!list.length) {
                         return null;
@@ -66,7 +69,7 @@ export default function Running({onBack}: {onBack: () => void}) {
                     return (
                         <View key={state}>
                             <View style={styles.grp}>
-                                <Text style={styles.grpB}>{intl.formatMessage({id, defaultMessage: def})}</Text>
+                                <Text style={styles.grpB}>{intl.formatMessage(groupMessages[state])}</Text>
                                 <Text style={styles.grpN}>{list.length}</Text>
                             </View>
                             {list.map((r) => (
