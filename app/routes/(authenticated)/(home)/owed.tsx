@@ -3,8 +3,8 @@
 
 import React from 'react';
 
-import TasksScreen from '../../../flow/tasks/tasks_screen';
+import OwedScreen from '../../../flow/owed/owed_screen';
 
-export default function TasksTab() {
-    return <TasksScreen/>;
+export default function OwedTab() {
+    return <OwedScreen/>;
 }

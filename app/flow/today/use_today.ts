@@ -7,7 +7,9 @@ import {useEffect, useState} from 'react';
 import {getChannelById} from '@queries/servers/channel';
 import {getPostById} from '@queries/servers/post';
 
-import {observeCatchUpItems, observeUnreadDmCount} from '../catch_up/queries';
+import {observeCatchUpItems} from '../catch_up/queries';
+import {unreadCount} from '../messages/group';
+import {observeChatRows} from '../messages/queries';
 
 import type {DeckItem} from '../catch_up/deck';
 
@@ -22,12 +24,12 @@ export function useNeedsYou() {
     return items;
 }
 
-/** Unread DM and GM conversations, for the DMs tab badge. */
-export function useUnreadDmCount() {
+/** Unread conversations (not muted), for the Messages tab badge. */
+export function useUnreadChatCount() {
     const database = useDatabase();
     const [count, setCount] = useState(0);
     useEffect(() => {
-        const sub = observeUnreadDmCount(database).subscribe(setCount);
+        const sub = observeChatRows(database).subscribe((rows) => setCount(unreadCount(rows)));
         return () => sub.unsubscribe();
     }, [database]);
     return count;
