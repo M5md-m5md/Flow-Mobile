@@ -10,6 +10,8 @@ import {usePalette, type Palette} from '../perch/palette';
 
 import {railLabels, railPct} from './rail';
 
+const LABEL_SIZE = 12;
+
 const getStyles = (p: Palette) => StyleSheet.create({
     rail: {paddingHorizontal: 20, paddingTop: 14},
     track: {height: 30},
@@ -22,7 +24,7 @@ const getStyles = (p: Palette) => StyleSheet.create({
     pinText: {color: '#FFFFFF', fontSize: 11, fontWeight: '800'},
     now: {position: 'absolute', top: 0, width: 2, height: 30, marginLeft: -1, borderRadius: 1, backgroundColor: p.text},
     labels: {height: 18, marginTop: 4},
-    label: {position: 'absolute', width: 60, marginLeft: -30, textAlign: 'center', fontSize: 12, color: p.faint},
+    label: {position: 'absolute', width: 60, marginLeft: -30, textAlign: 'center', fontSize: LABEL_SIZE, color: p.faint},
     labelB: {color: p.text, fontWeight: '700'},
     labelG: {color: p.green, fontWeight: '700'},
     sum: {fontSize: 15, paddingTop: 10, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: p.line, color: p.text},
@@ -38,11 +40,12 @@ export default function CalendarRail({events}: {events: CalEvent[]}) {
     const p = usePalette();
     const styles = useMemo(() => getStyles(p), [p]);
     const [sel, setSel] = useState<string | undefined>();
+    const [width, setWidth] = useState(0);
     const now = Date.now();
     const blocks = eventsOn(events, 0, now).filter((e) => !e.allDay);
     const next = blocks.find((e) => !e.invite && e.start > now);
     const inv = blocks.find((e) => e.invite);
-    const labels = railLabels(hourOf(now), next && {h: hourOf(next.start), txt: short(intl, next.start)}, inv && {h: hourOf(inv.start), txt: short(intl, inv.start)});
+    const labels = railLabels(width, hourOf(now), next && {h: hourOf(next.start), txt: short(intl, next.start)}, inv && {h: hourOf(inv.start), txt: short(intl, inv.start)}, LABEL_SIZE);
     const selected = blocks.find((b) => b.id === sel);
     const freeAfter = blocks.filter((b) => !b.invite).reduce((m, b) => Math.max(m, b.end), 0);
     const time = (ms: number) => intl.formatTime(ms, {hour: 'numeric', minute: '2-digit'});
@@ -105,11 +108,15 @@ export default function CalendarRail({events}: {events: CalEvent[]}) {
                 })}
                 <View style={[styles.now, {left: `${railPct(hourOf(now))}%`}]}/>
             </View>
-            <View style={styles.labels}>
+            <View
+                style={styles.labels}
+                onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+            >
                 {labels.map((l) => (
                     <Text
                         key={`${l.txt}:${l.h}`}
-                        style={[styles.label, {left: `${railPct(l.h)}%`}, l.cls === 'b' && styles.labelB, l.cls === 'g' && styles.labelG]}
+                        numberOfLines={1}
+                        style={[styles.label, {left: l.x}, l.cls === 'b' && styles.labelB, l.cls === 'g' && styles.labelG]}
                     >{l.txt}</Text>
                 ))}
             </View>

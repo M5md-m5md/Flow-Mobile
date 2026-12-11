@@ -50,6 +50,14 @@ if (global.HermesInternal) {
     require('@formatjs/intl-numberformat/polyfill-force.js');
     require('@formatjs/intl-datetimeformat/polyfill-force.js');
     require('@formatjs/intl-datetimeformat/add-all-tz.js');
+
+    // Flow: the polyfill formats in UTC unless told otherwise, so every intl.formatTime without an
+    // explicit timeZone was 4 h off in Dubai. Use the device's zone, the one Date#getHours uses.
+    try {
+        (Intl.DateTimeFormat as unknown as {__setDefaultTimeZone: (tz: string) => void}).__setDefaultTimeZone(require('react-native-localize').getTimeZone());
+    } catch {
+        // an unknown zone name throws; keep UTC rather than fail the launch
+    }
     require('@formatjs/intl-listformat/polyfill-force.js');
     require('@formatjs/intl-relativetimeformat/polyfill-force.js');
     require('@formatjs/intl-displaynames/polyfill-force.js');

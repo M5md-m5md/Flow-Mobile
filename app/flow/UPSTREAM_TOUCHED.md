@@ -12,6 +12,7 @@ small hooks into it and will conflict on an upstream pull. Keep this list curren
 | `app/routes/+native-intent.ts` | Ignores the Google Calendar sign-in redirect (`com.googleusercontent.apps.…`) so it is never treated as a deep link. |
 | `app/routes/(authenticated)/(home)/index.tsx` | Was a redirect; now IS the Home tab and renders Today (native tabs cannot focus a hidden route). A deep-link or notification launch still navigates to `channel_list` with its launch props; any other launch type (add-server after a login) stays on Home. |
 | `app/init/launch.ts` | A cold `Launch.Normal` start no longer restores the last viewed channel or thread: that navigation goes through `channel_list` and focused the Messages tab, so the app opened on Messages instead of Home. |
+| `index.tsx` | After the Hermes `Intl.DateTimeFormat` polyfill, sets its default time zone to the device's (`react-native-localize` `getTimeZone`). The polyfill defaults to UTC, so any `intl.formatTime` without an explicit `timeZone` (all of Flow's) printed UTC times: 12:45 PM in Dubai showed as 8:45 AM. |
 
 New route files (not upstream):
 - `app/routes/(authenticated)/(home)/owed.tsx`, `calendar.tsx` — the Owed and Calendar tabs.
