@@ -6,7 +6,8 @@ import {type LayoutChangeEvent, type StyleProp, type TextStyle, View, type ViewS
 import FormattedText from '@components/formatted_text';
 import {useTheme} from '@context/theme';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
-import {typography} from '@utils/typography';
+
+import {GROUP_RADIUS, iosColors} from '../../flow/today/ios';
 
 import type {MessageDescriptor} from 'react-intl';
 
@@ -31,21 +32,30 @@ type SettingBlockProps = {
 const getStyleSheet = makeStyleSheetFromTheme((theme) => {
     return {
         container: {
-            marginBottom: 30,
+            marginBottom: 24,
         },
+
+        // Flow: an iOS inset grouped section, as the Today screen
         contentContainerStyle: {
             marginBottom: 0,
+            backgroundColor: iosColors(theme).cell,
+            borderRadius: GROUP_RADIUS,
+            paddingHorizontal: 16,
+            overflow: 'hidden',
         },
         header: {
-            color: theme.centerChannelColor,
-            ...typography('Heading', 300, 'SemiBold'),
-            marginBottom: 8,
-            marginTop: 12,
+            color: changeOpacity(theme.centerChannelColor, 0.6),
+            fontSize: 13,
+            textTransform: 'uppercase',
+            marginBottom: 6,
+            marginTop: 8,
+            paddingHorizontal: 20,
         },
         footer: {
-            marginTop: 10,
-            fontSize: 12,
-            color: changeOpacity(theme.centerChannelColor, 0.5),
+            marginTop: 8,
+            fontSize: 13,
+            paddingHorizontal: 20,
+            color: changeOpacity(theme.centerChannelColor, 0.6),
         },
     };
 });

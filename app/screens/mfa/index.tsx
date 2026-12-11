@@ -22,6 +22,8 @@ import {getErrorMessage} from '@utils/errors';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
+import {LARGE_TITLE} from '../../flow/today/ios';
+
 import Shield from './shield';
 
 import type {DeepLinkWithData, LaunchType} from '@typings/launch';
@@ -59,7 +61,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         color: theme.centerChannelColor,
         marginTop: 24,
         marginBottom: 12,
-        ...typography('Heading', 1000, 'SemiBold'),
+        ...LARGE_TITLE,
         textAlign: 'center',
     },
     innerContainer: {

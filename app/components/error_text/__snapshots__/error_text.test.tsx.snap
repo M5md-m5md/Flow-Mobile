@@ -5,7 +5,7 @@ exports[`ErrorText should match snapshot 1`] = `
   style={
     [
       {
-        "color": "#d24b4e",
+        "color": "#ff3b30",
         "fontSize": 12,
         "marginBottom": 15,
         "marginTop": 15,

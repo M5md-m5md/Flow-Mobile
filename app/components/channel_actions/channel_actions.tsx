@@ -71,7 +71,8 @@ const ChannelActions = ({
                 showSnackBar={!inModal}
                 testID={testID}
             />
-            <View style={styles.separator}/>
+            {/* Flow: only when a box follows, or Copy Link gets a double gap */}
+            {(isDMOrGM || canManageMembers) && <View style={styles.separator}/>}
             {isDMOrGM &&
                 <SetHeaderBox
                     channelId={channelId}

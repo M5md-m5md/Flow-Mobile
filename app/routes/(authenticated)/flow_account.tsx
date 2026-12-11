@@ -6,12 +6,16 @@ import React from 'react';
 
 import Account from '@screens/home/account';
 
+import SheetInsets from '../../flow/sheet/sheet_insets';
+
 // Flow: this screen left the tab bar and opens as a sheet over the tabs (app/flow/constants.ts SHEETS).
 export default function AccountSheet() {
     return (
         <>
             <Stack.Screen options={{presentation: 'modal'}}/>
-            <Account/>
+            <SheetInsets>
+                <Account/>
+            </SheetInsets>
         </>
     );
 }

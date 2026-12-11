@@ -11,7 +11,7 @@ import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import NetworkManager from '@managers/network_manager';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
-import {typography} from '@utils/typography';
+import {fontFace, typography} from '@utils/typography';
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
     return {
@@ -104,7 +104,7 @@ export default function TeamIcon({
     }, [styles, backgroundColor, selected, nameOnly]);
 
     const textTypography = typography('Heading', smallText ? 200 : 400, 'SemiBold');
-    textTypography.fontFamily = 'Metropolis-SemiBold';
+    Object.assign(textTypography, fontFace('Metropolis-SemiBold'));
 
     let teamIconContent;
     if (nameOnly) {

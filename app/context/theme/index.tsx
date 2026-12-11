@@ -3,13 +3,15 @@
 
 import {withObservables} from '@nozbe/watermelondb/react';
 import React, {type ComponentType, createContext, useEffect, useState} from 'react';
-import {Appearance} from 'react-native';
+import {Appearance, Platform} from 'react-native';
 
 import {Preferences} from '@constants';
 import useDidUpdate from '@hooks/did_update';
 import {queryThemePreferences} from '@queries/servers/preference';
 import {observeCurrentTeamId} from '@queries/servers/system';
 import {setThemeDefaults, updateThemeIfNeeded} from '@utils/theme';
+
+import {isDark} from '../../flow/today/ios';
 
 import type {PreferenceModel} from '@database/models/server';
 import type Database from '@nozbe/watermelondb/Database';
@@ -90,6 +92,15 @@ const ThemeProvider = ({currentTeamId, children, themes}: Props) => {
     useEffect(() => {
         updateThemeIfNeeded(theme);
     }, [theme]);
+
+    // Flow: the native tab bar, sheets and keyboard follow a saved theme, not only the phone setting.
+    // With no saved theme the app follows the phone, so leave the system scheme alone.
+    useEffect(() => {
+        if (Platform.OS === 'ios') {
+            const scheme = isDark(theme) ? 'dark' : 'light';
+            Appearance.setColorScheme(themes.length ? scheme : 'unspecified');
+        }
+    }, [theme, themes.length]);
 
     useDidUpdate(() => {
         clearThemeCache();

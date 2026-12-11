@@ -4,6 +4,7 @@
 import React, {useCallback, useEffect, useReducer, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {Alert, AppState, BackHandler, DeviceEventEmitter, Pressable, Text, View, useWindowDimensions} from 'react-native';
+import {KeyboardAvoidingView} from 'react-native-keyboard-controller';
 
 import {switchToChannelById} from '@actions/remote/channel';
 import {fetchAndSwitchToThread} from '@actions/remote/thread';
@@ -186,8 +187,10 @@ export default function DeckView({items, onClose}: Props) {
     const cardWidth = width - (PAD * 2);
     const kept = state.queue.length;
 
+    // The card's reply box sits at the bottom: lift the deck above the keyboard so it stays visible.
     return (
-        <View
+        <KeyboardAvoidingView
+            behavior='padding'
             style={styles.container}
             testID='catch_up.deck'
         >
@@ -274,6 +277,6 @@ export default function DeckView({items, onClose}: Props) {
                     </Text>
                 )}
             </View>
-        </View>
+        </KeyboardAvoidingView>
     );
 }

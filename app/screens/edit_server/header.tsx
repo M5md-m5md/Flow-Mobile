@@ -8,6 +8,8 @@ import FormattedText from '@components/formatted_text';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
+import {LARGE_TITLE} from '../../flow/today/ios';
+
 type Props = {
     theme: Theme;
 };
@@ -20,10 +22,9 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         paddingHorizontal: 20,
     },
     title: {
-        letterSpacing: -1,
         color: theme.centerChannelColor,
         marginVertical: 12,
-        ...typography('Heading', 1000, 'SemiBold'),
+        ...LARGE_TITLE,
     },
     description: {
         color: changeOpacity(theme.centerChannelColor, 0.64),

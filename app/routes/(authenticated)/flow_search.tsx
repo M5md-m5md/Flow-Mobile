@@ -6,12 +6,16 @@ import React from 'react';
 
 import Search from '@screens/home/search';
 
+import SheetInsets from '../../flow/sheet/sheet_insets';
+
 // Flow: this screen left the tab bar and opens as a sheet over the tabs (app/flow/constants.ts SHEETS).
 export default function SearchSheet() {
     return (
         <>
             <Stack.Screen options={{presentation: 'modal'}}/>
-            <Search/>
+            <SheetInsets>
+                <Search/>
+            </SheetInsets>
         </>
     );
 }

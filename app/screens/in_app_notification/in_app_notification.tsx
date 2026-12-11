@@ -14,6 +14,7 @@ import {useIsTablet} from '@hooks/device';
 import {usePreventDoubleTap} from '@hooks/utils';
 import {changeOpacity} from '@utils/theme';
 import {secureGetFromRecord} from '@utils/types';
+import {fontFace} from '@utils/typography';
 
 import Icon from './icon';
 import Server from './server';
@@ -47,7 +48,7 @@ const styles = StyleSheet.create({
     message: {
         color: '#FFFFFF',
         fontSize: 13,
-        fontFamily: 'OpenSans',
+        ...fontFace('OpenSans'),
     },
     titleContainer: {
         flex: 1,

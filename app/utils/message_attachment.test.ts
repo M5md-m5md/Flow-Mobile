@@ -18,10 +18,10 @@ describe('getStatusColors', () => {
         const expectedColors: Dictionary<string> = {
             good: '#00c100',
             warning: '#dede01',
-            danger: '#d24b4e',
-            default: '#3f4350',
-            primary: '#1c58d9',
-            success: '#3db887',
+            danger: '#ff3b30',
+            default: '#000000',
+            primary: '#007aff',
+            success: '#34c759',
         };
 
         const statusColors = getStatusColors(mockTheme);

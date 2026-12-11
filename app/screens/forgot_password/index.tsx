@@ -21,6 +21,8 @@ import {isEmail} from '@utils/helpers';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
+import {LARGE_TITLE} from '../../flow/today/ios';
+
 import Inbox from './inbox';
 
 export type ForgotPasswordProps = {
@@ -52,7 +54,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     header: {
         color: theme.centerChannelColor,
         marginBottom: 12,
-        ...typography('Heading', 1000, 'SemiBold'),
+        ...LARGE_TITLE,
     },
     innerContainer: {
         alignItems: 'center',

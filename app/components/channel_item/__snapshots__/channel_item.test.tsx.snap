@@ -64,7 +64,7 @@ exports[`components/channel_list/categories/body/channel_item should match snaps
           [
             [
               {
-                "color": "rgba(255,255,255,0.4)",
+                "color": "rgba(0,0,0,0.4)",
               },
               undefined,
               undefined,
@@ -101,13 +101,13 @@ exports[`components/channel_list/categories/body/channel_item should match snaps
         [
           [
             {
-              "fontFamily": "OpenSans",
+              "fontFamily": undefined,
               "fontSize": 16,
               "fontWeight": "400",
               "lineHeight": 24,
             },
             {
-              "color": "rgba(255,255,255,0.72)",
+              "color": "rgba(0,0,0,0.72)",
             },
             false,
             null,
@@ -200,7 +200,7 @@ exports[`components/channel_list/categories/body/channel_item should match snaps
           [
             [
               {
-                "color": "rgba(255,255,255,0.4)",
+                "color": "rgba(0,0,0,0.4)",
               },
               undefined,
               undefined,
@@ -237,13 +237,13 @@ exports[`components/channel_list/categories/body/channel_item should match snaps
         [
           [
             {
-              "fontFamily": "OpenSans",
+              "fontFamily": undefined,
               "fontSize": 16,
               "fontWeight": "400",
               "lineHeight": 24,
             },
             {
-              "color": "rgba(255,255,255,0.72)",
+              "color": "rgba(0,0,0,0.72)",
             },
             false,
             null,
@@ -280,13 +280,13 @@ exports[`components/channel_list/categories/body/channel_item should match snaps
           [
             [
               {
-                "fontFamily": "OpenSans",
+                "fontFamily": undefined,
                 "fontSize": 16,
                 "fontWeight": "400",
                 "lineHeight": 24,
               },
               {
-                "color": "rgba(255,255,255,0.72)",
+                "color": "rgba(0,0,0,0.72)",
               },
               false,
               null,
@@ -377,7 +377,7 @@ exports[`components/channel_list/categories/body/channel_item should match snaps
           [
             [
               {
-                "color": "rgba(255,255,255,0.4)",
+                "color": "rgba(0,0,0,0.4)",
               },
               undefined,
               undefined,
@@ -414,13 +414,13 @@ exports[`components/channel_list/categories/body/channel_item should match snaps
         [
           [
             {
-              "fontFamily": "OpenSans",
+              "fontFamily": undefined,
               "fontSize": 16,
               "fontWeight": "400",
               "lineHeight": 24,
             },
             {
-              "color": "rgba(255,255,255,0.72)",
+              "color": "rgba(0,0,0,0.72)",
             },
             false,
             null,

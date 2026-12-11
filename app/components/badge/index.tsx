@@ -5,6 +5,7 @@ import * as React from 'react';
 import {Animated, Platform, type StyleProp, StyleSheet, type TextStyle} from 'react-native';
 
 import {useTheme} from '@context/theme';
+import {fontFace} from '@utils/typography';
 
 type Props = {
     backgroundColor?: string;
@@ -138,6 +139,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 4,
         overflow: 'hidden',
         borderWidth: 2,
-        fontFamily: 'OpenSans-Bold',
+        ...fontFace('OpenSans-Bold'),
     },
 });

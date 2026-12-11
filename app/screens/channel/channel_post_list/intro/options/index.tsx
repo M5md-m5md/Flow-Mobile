@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
     },
     item: {
         alignItems: 'center',
-        borderRadius: 4,
+        borderRadius: 14, // Flow: matches option_box
         height: 70,
         justifyContent: 'center',
         maxHeight: undefined,

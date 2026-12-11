@@ -302,14 +302,14 @@ export const buttonSizeStyles: ButtonSizes = StyleSheet.create({
         paddingHorizontal: 20,
     },
     lg: {
-        paddingVertical: 12,
+        paddingVertical: 14, // Flow: about 50 pt tall with the 'lg' text, as the Today screen's call to action
         paddingHorizontal: 24,
     },
 });
 
 export const buttonStyles = StyleSheet.create({
     main: {
-        borderRadius: 4,
+        borderRadius: 999, // Flow: pill buttons, as the Today screen's call to action
     },
     fullWidth: {
         width: '100%',

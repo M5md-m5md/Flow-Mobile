@@ -38,3 +38,6 @@ export const groupStyles = (c: ReturnType<typeof iosColors>) => ({
     iconTile: {width: 30, height: 30, borderRadius: 8, alignItems: 'center' as const, justifyContent: 'center' as const},
     separator: {height: 0.5, backgroundColor: c.separator},
 });
+
+// iOS Large Title (34/41 bold), as the Today screen's title. Shared by the sign-in screens.
+export const LARGE_TITLE = {fontSize: 34, lineHeight: 41, fontWeight: '700' as const, letterSpacing: 0.4};

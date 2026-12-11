@@ -7,7 +7,7 @@ import parseUrl from 'url-parse';
 import {getViewPortWidth} from '@utils/images';
 import {logError} from '@utils/log';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
-import {typography} from '@utils/typography';
+import {fontFace, typography} from '@utils/typography';
 import {safeDecodeURIComponent} from '@utils/url';
 
 import type {MarkdownTextStyles, SearchPattern} from '@typings/global/markdown';
@@ -37,10 +37,10 @@ export const getMarkdownTextStyles = makeStyleSheetFromTheme((theme: Theme) => {
 
     return {
         emph: {
-            fontFamily: 'OpenSans-Italic',
+            ...fontFace('OpenSans-Italic'),
         },
         strong: {
-            fontFamily: 'OpenSans-SemiBold',
+            ...fontFace('OpenSans-SemiBold'),
             fontWeight: '600',
         },
         del: {
@@ -48,7 +48,7 @@ export const getMarkdownTextStyles = makeStyleSheetFromTheme((theme: Theme) => {
         },
         link: {
             color: theme.linkColor,
-            fontFamily: 'OpenSans',
+            ...fontFace('OpenSans'),
         },
         heading1: {
             ...typography('Heading', 700),
@@ -101,15 +101,15 @@ export const getMarkdownTextStyles = makeStyleSheetFromTheme((theme: Theme) => {
             fontFamily: codeFont,
         },
         mention: {
-            fontFamily: 'OpenSans',
+            ...fontFace('OpenSans'),
             color: theme.linkColor,
         },
         error: {
-            fontFamily: 'OpenSans',
+            ...fontFace('OpenSans'),
             color: theme.errorTextColor,
         },
         table_header_row: {
-            fontFamily: 'OpenSans-Bold',
+            ...fontFace('OpenSans-Bold'),
         },
         mention_highlight: {
             color: theme.mentionHighlightLink,

@@ -206,7 +206,10 @@ const About = ({config, license}: AboutProps) => {
     );
 
     return (
-        <SettingContainer testID='about'>
+        <SettingContainer
+            testID='about'
+            grouped={false}
+        >
             <View style={isTablet ? styles.tabletContentWrapper : undefined}>
                 <View style={styles.logoContainer}>
                     <CompassIcon

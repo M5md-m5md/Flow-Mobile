@@ -20,6 +20,8 @@ import {navigateBack, navigateToScreen} from '@screens/navigation';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
+import {LARGE_TITLE} from '../../flow/today/ios';
+
 import Form from './form';
 import LinkSent from './link_sent';
 import LoginOptionsSeparator from './login_options_separator';
@@ -53,7 +55,7 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
     header: {
         color: theme.centerChannelColor,
         marginBottom: 12,
-        ...typography('Heading', 1000, 'SemiBold'),
+        ...LARGE_TITLE,
     },
     innerContainer: {
         alignItems: 'center',
@@ -71,7 +73,7 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
         paddingHorizontal: 24,
     },
     linkSentTitle: {
-        ...typography('Heading', 1000, 'SemiBold'),
+        ...LARGE_TITLE,
         color: theme.centerChannelColor,
     },
     linkSentDescription: {
@@ -193,7 +195,8 @@ const LoginOptions = ({
             testID='login.screen'
         >
             <Background theme={theme}/>
-            <Animated.View style={[styles.container, animatedStyles]}>
+            {/* Flow: start below the floating back button, so the scrolled title never slides under it */}
+            <Animated.View style={[styles.container, {marginTop: defaultHeaderHeight}, animatedStyles]}>
                 <KeyboardAwareScrollView
                     bounces={false}
                     contentContainerStyle={[styles.innerContainer, additionalContainerStyle]}

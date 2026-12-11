@@ -155,32 +155,32 @@ describe('Section notice', () => {
         props.type = 'info';
         const wrapper = renderWithEverything(<SectionNotice {...props}/>, {database});
         let container = wrapper.getByTestId('sectionNoticeContainer');
-        expect(container).toHaveStyle({backgroundColor: 'rgba(93,137,234,0.08)'});
+        expect(container).toHaveStyle({backgroundColor: 'rgba(0,122,255,0.08)'});
 
         props.type = 'danger';
         wrapper.rerender(<SectionNotice {...props}/>);
         container = wrapper.getByTestId('sectionNoticeContainer');
-        expect(container).toHaveStyle({backgroundColor: 'rgba(210,75,78,0.08)'});
+        expect(container).toHaveStyle({backgroundColor: 'rgba(255,59,48,0.08)'});
 
         props.type = 'hint';
         wrapper.rerender(<SectionNotice {...props}/>);
         container = wrapper.getByTestId('sectionNoticeContainer');
-        expect(container).toHaveStyle({backgroundColor: 'rgba(93,137,234,0.08)'});
+        expect(container).toHaveStyle({backgroundColor: 'rgba(0,122,255,0.08)'});
 
         props.type = 'success';
         wrapper.rerender(<SectionNotice {...props}/>);
         container = wrapper.getByTestId('sectionNoticeContainer');
-        expect(container).toHaveStyle({backgroundColor: 'rgba(61,184,135,0.08)'});
+        expect(container).toHaveStyle({backgroundColor: 'rgba(52,199,89,0.08)'});
 
         props.type = 'warning';
         wrapper.rerender(<SectionNotice {...props}/>);
         container = wrapper.getByTestId('sectionNoticeContainer');
-        expect(container).toHaveStyle({backgroundColor: 'rgba(255,188,31,0.08)'});
+        expect(container).toHaveStyle({backgroundColor: 'rgba(255,149,0,0.08)'});
 
         props.type = 'welcome';
         wrapper.rerender(<SectionNotice {...props}/>);
         container = wrapper.getByTestId('sectionNoticeContainer');
-        expect(container).toHaveStyle({backgroundColor: 'rgba(63,67,80,0.04)'});
+        expect(container).toHaveStyle({backgroundColor: 'rgba(0,0,0,0.04)'});
     });
 
     it('all buttons perform the expected action', () => {

@@ -6,6 +6,7 @@ import {Text, View} from 'react-native';
 
 import ProfilePicture from '@components/profile_picture';
 import {makeStyleSheetFromTheme} from '@utils/theme';
+import {fontFace} from '@utils/typography';
 
 import type UserModel from '@typings/database/models/servers/user';
 
@@ -34,14 +35,14 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
             fontSize: 28,
             lineHeight: 36,
             color: theme.sidebarText,
-            fontFamily: 'Metropolis-SemiBold',
+            ...fontFace('Metropolis-SemiBold'),
             marginTop: 16,
         },
         textUserName: {
             fontSize: 16,
             lineHeight: 24,
             color: theme.sidebarText,
-            fontFamily: 'OpenSans',
+            ...fontFace('OpenSans'),
             marginTop: 4,
         },
     };

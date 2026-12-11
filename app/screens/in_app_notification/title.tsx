@@ -4,6 +4,8 @@
 import React from 'react';
 import {StyleSheet, Text} from 'react-native';
 
+import {fontFace} from '@utils/typography';
+
 interface NotificationTitleProps {
     channelName: string;
 }
@@ -25,7 +27,7 @@ const styles = StyleSheet.create({
     title: {
         color: '#FFFFFF',
         fontSize: 14,
-        fontFamily: 'OpenSans-SemiBold',
+        ...fontFace('OpenSans-SemiBold'),
     },
 });
 

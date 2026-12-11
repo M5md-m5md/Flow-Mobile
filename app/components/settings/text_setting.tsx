@@ -11,6 +11,8 @@ import {
     getKeyboardAppearanceFromTheme,
 } from '@utils/theme';
 
+import {iosColors} from '../../flow/today/ios';
+
 import Footer from './footer';
 import Label from './label';
 
@@ -29,7 +31,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
             borderBottomWidth: 1,
             borderTopColor: changeOpacity(theme.centerChannelColor, 0.1),
             borderBottomColor: changeOpacity(theme.centerChannelColor, 0.1),
-            backgroundColor: theme.centerChannelBg,
+            backgroundColor: iosColors(theme).cell, // Flow: matches the grouped cell, also in dark themes
         },
         input: {
             ...input,

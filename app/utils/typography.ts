@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {StyleSheet, type TextStyle} from 'react-native';
+import {Platform, StyleSheet, type TextStyle} from 'react-native';
 
 // type FontFamilies = 'OpenSans' | 'Metropolis';
 export type FontTypes = 'Heading' | 'Body';
@@ -113,6 +113,11 @@ export const typography = (
         ...fontStyle[style],
     };
 
+    // Flow: iOS uses the system font (SF Pro) everywhere, as the Today screen does.
+    if (Platform.OS === 'ios') {
+        return {...typeStyle, fontFamily: undefined};
+    }
+
     /*
      * Use the appropriate font-file (i.e. OpenSans-SemiBold)
      * This switch statement can be removed when Android supports font-weight strings
@@ -131,3 +136,14 @@ export const typography = (
 
     return typeStyle;
 };
+
+const FACE_WEIGHTS: Array<[string, TextStyle['fontWeight']]> = [['SemiBold', '600'], ['Bold', '700'], ['Light', '300']];
+
+/** A named font face (e.g. 'OpenSans-SemiBold'): the system font at that weight on iOS, the face itself elsewhere. */
+export function fontFace(face: string): TextStyle {
+    if (Platform.OS !== 'ios') {
+        return {fontFamily: face};
+    }
+    const weight = FACE_WEIGHTS.find(([name]) => face.includes(name))?.[1] ?? '400';
+    return face.includes('Italic') ? {fontWeight: weight, fontStyle: 'italic'} : {fontWeight: weight};
+}

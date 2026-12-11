@@ -30,7 +30,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         flexDirection: 'row',
         color: theme.centerChannelColor,
         borderColor: changeOpacity(theme.centerChannelColor, 0.16),
-        borderRadius: 4,
+        borderRadius: 12, // Flow: iOS rounded fields
         ...typography('Body', 200),
         lineHeight: undefined,
     },

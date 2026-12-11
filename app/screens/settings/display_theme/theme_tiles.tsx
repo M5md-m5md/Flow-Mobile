@@ -43,7 +43,6 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
             marginBottom: 30,
             flexDirection: 'row',
             flexWrap: 'wrap',
-            backgroundColor: theme.centerChannelBg,
             gap: TILE_PADDING,
         },
     };

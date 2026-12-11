@@ -19,6 +19,7 @@ import {navigateToScreen} from '@screens/navigation';
 import {createCallContext} from '@utils/apps';
 import {getStatusColors} from '@utils/message_attachment';
 import {makeStyleSheetFromTheme, changeOpacity} from '@utils/theme';
+import {fontFace} from '@utils/typography';
 
 import ButtonBindingText from './button_binding_text';
 
@@ -51,7 +52,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
         text: {
             color: STATUS_COLORS.default,
             fontSize: 15,
-            fontFamily: 'OpenSans-SemiBold',
+            ...fontFace('OpenSans-SemiBold'),
             lineHeight: 17,
         },
     };

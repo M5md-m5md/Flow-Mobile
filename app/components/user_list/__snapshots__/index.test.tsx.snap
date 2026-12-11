@@ -111,7 +111,7 @@ exports[`components/channel_list_row should show no results 1`] = `
               <RNSVGRect
                 fill={
                   {
-                    "payload": 4280047833,
+                    "payload": 4278221567,
                     "type": 0,
                   }
                 }
@@ -131,7 +131,7 @@ exports[`components/channel_list_row should show no results 1`] = `
               <RNSVGRect
                 fill={
                   {
-                    "payload": 4280047833,
+                    "payload": 4278221567,
                     "type": 0,
                   }
                 }
@@ -151,7 +151,7 @@ exports[`components/channel_list_row should show no results 1`] = `
               <RNSVGRect
                 fill={
                   {
-                    "payload": 4280047833,
+                    "payload": 4278221567,
                     "type": 0,
                   }
                 }
@@ -184,7 +184,7 @@ exports[`components/channel_list_row should show no results 1`] = `
                 }
                 stroke={
                   {
-                    "payload": 4282336080,
+                    "payload": 4278190080,
                     "type": 0,
                   }
                 }
@@ -206,7 +206,7 @@ exports[`components/channel_list_row should show no results 1`] = `
                 }
                 stroke={
                   {
-                    "payload": 4282336080,
+                    "payload": 4278190080,
                     "type": 0,
                   }
                 }
@@ -215,7 +215,7 @@ exports[`components/channel_list_row should show no results 1`] = `
               <RNSVGRect
                 fill={
                   {
-                    "payload": 4282336080,
+                    "payload": 4278190080,
                     "type": 0,
                   }
                 }
@@ -269,7 +269,7 @@ exports[`components/channel_list_row should show no results 1`] = `
                 rx={0.5}
                 stroke={
                   {
-                    "payload": 4282336080,
+                    "payload": 4278190080,
                     "type": 0,
                   }
                 }
@@ -308,7 +308,7 @@ exports[`components/channel_list_row should show no results 1`] = `
                 }
                 stroke={
                   {
-                    "payload": 4282336080,
+                    "payload": 4278190080,
                     "type": 0,
                   }
                 }
@@ -336,7 +336,7 @@ exports[`components/channel_list_row should show no results 1`] = `
                 d="M88.076 21.8213C80.6828 14.6952 72.1728 11.1625 62.5702 11.2232C52.9676 11.2839 44.4697 14.7559 37.0887 21.627C30.0841 29.1416 26.5757 37.6759 26.5635 47.2299C26.5757 56.7839 30.0719 65.3061 37.0766 72.8206C44.4455 79.7039 52.9555 83.1638 62.5702 83.2366C72.1971 83.2973 80.6828 79.7646 88.076 72.6385C95.0685 65.3789 98.5648 56.9053 98.5769 47.2299C98.5769 37.5423 95.0685 29.0809 88.076 21.8213ZM84.5636 25.3086C78.1852 19.1606 70.8432 16.1128 62.5585 16.1652C54.2739 16.2175 46.9424 19.213 40.5744 25.1411C34.5312 31.6242 31.5043 38.9872 31.4938 47.2299C31.5043 55.4726 34.5207 62.8251 40.564 69.3083C46.9214 75.2468 54.2634 78.2318 62.5585 78.2947C70.8641 78.347 78.1852 75.2992 84.5636 69.1512C90.5964 62.888 93.6128 55.5774 93.6233 47.2299C93.6233 38.872 90.5964 31.5719 84.5636 25.3086Z"
                 fill={
                   {
-                    "payload": 4282336080,
+                    "payload": 4278190080,
                     "type": 0,
                   }
                 }
@@ -366,7 +366,7 @@ exports[`components/channel_list_row should show no results 1`] = `
                 }
                 stroke={
                   {
-                    "payload": 4282336080,
+                    "payload": 4278190080,
                     "type": 0,
                   }
                 }
@@ -377,7 +377,7 @@ exports[`components/channel_list_row should show no results 1`] = `
                 cy={36}
                 fill={
                   {
-                    "payload": 4282336080,
+                    "payload": 4278190080,
                     "type": 0,
                   }
                 }
@@ -407,7 +407,7 @@ exports[`components/channel_list_row should show no results 1`] = `
                 }
                 stroke={
                   {
-                    "payload": 4282336080,
+                    "payload": 4278190080,
                     "type": 0,
                   }
                 }
@@ -431,7 +431,7 @@ exports[`components/channel_list_row should show no results 1`] = `
                 }
                 stroke={
                   {
-                    "payload": 4282336080,
+                    "payload": 4278190080,
                     "type": 0,
                   }
                 }
@@ -455,7 +455,7 @@ exports[`components/channel_list_row should show no results 1`] = `
                 }
                 stroke={
                   {
-                    "payload": 4282336080,
+                    "payload": 4278190080,
                     "type": 0,
                   }
                 }
@@ -479,7 +479,7 @@ exports[`components/channel_list_row should show no results 1`] = `
                 }
                 stroke={
                   {
-                    "payload": 4282336080,
+                    "payload": 4278190080,
                     "type": 0,
                   }
                 }
@@ -521,8 +521,8 @@ exports[`components/channel_list_row should show no results 1`] = `
         <Text
           style={
             {
-              "color": "#3f4350",
-              "fontFamily": "Metropolis-SemiBold",
+              "color": "#000000",
+              "fontFamily": undefined,
               "fontSize": 20,
               "fontWeight": "600",
               "lineHeight": 28,
@@ -536,8 +536,8 @@ exports[`components/channel_list_row should show no results 1`] = `
         <Text
           style={
             {
-              "color": "rgba(63,67,80,0.72)",
-              "fontFamily": "OpenSans",
+              "color": "rgba(0,0,0,0.72)",
+              "fontFamily": undefined,
               "fontSize": 16,
               "fontWeight": "400",
               "lineHeight": 24,
@@ -562,7 +562,7 @@ exports[`components/channel_list_row should show no results 1`] = `
         }
       >
         <ActivityIndicator
-          color="#1c58d9"
+          color="#007aff"
           size="large"
         />
       </View>
@@ -666,7 +666,7 @@ exports[`components/channel_list_row should show results and tutorial 1`] = `
         <View
           style={
             {
-              "backgroundColor": "rgba(63,67,80,0.08)",
+              "backgroundColor": "rgba(0,0,0,0.08)",
               "height": 24,
               "justifyContent": "center",
               "paddingLeft": 16,
@@ -676,8 +676,8 @@ exports[`components/channel_list_row should show results and tutorial 1`] = `
           <Text
             style={
               {
-                "color": "#3f4350",
-                "fontFamily": "OpenSans-SemiBold",
+                "color": "#000000",
+                "fontFamily": undefined,
                 "fontSize": 12,
                 "fontWeight": "600",
                 "lineHeight": 16,
@@ -847,10 +847,10 @@ exports[`components/channel_list_row should show results and tutorial 1`] = `
                 numberOfLines={1}
                 style={
                   {
-                    "color": "#3f4350",
+                    "color": "#000000",
                     "flex": 0,
                     "flexShrink": 1,
-                    "fontFamily": "OpenSans",
+                    "fontFamily": undefined,
                     "fontSize": 16,
                     "fontWeight": "400",
                     "lineHeight": 24,
@@ -882,7 +882,7 @@ exports[`components/channel_list_row should show results and tutorial 1`] = `
                   style={
                     [
                       {
-                        "color": "rgba(63,67,80,0.32)",
+                        "color": "rgba(0,0,0,0.32)",
                         "fontSize": 28,
                       },
                       undefined,
@@ -921,7 +921,7 @@ exports[`components/channel_list_row should show results and tutorial 1`] = `
         }
       >
         <ActivityIndicator
-          color="#1c58d9"
+          color="#007aff"
           size="large"
         />
       </View>
@@ -1025,7 +1025,7 @@ exports[`components/channel_list_row should show results no tutorial 1`] = `
         <View
           style={
             {
-              "backgroundColor": "rgba(63,67,80,0.08)",
+              "backgroundColor": "rgba(0,0,0,0.08)",
               "height": 24,
               "justifyContent": "center",
               "paddingLeft": 16,
@@ -1035,8 +1035,8 @@ exports[`components/channel_list_row should show results no tutorial 1`] = `
           <Text
             style={
               {
-                "color": "#3f4350",
-                "fontFamily": "OpenSans-SemiBold",
+                "color": "#000000",
+                "fontFamily": undefined,
                 "fontSize": 12,
                 "fontWeight": "600",
                 "lineHeight": 16,
@@ -1206,10 +1206,10 @@ exports[`components/channel_list_row should show results no tutorial 1`] = `
                 numberOfLines={1}
                 style={
                   {
-                    "color": "#3f4350",
+                    "color": "#000000",
                     "flex": 0,
                     "flexShrink": 1,
-                    "fontFamily": "OpenSans",
+                    "fontFamily": undefined,
                     "fontSize": 16,
                     "fontWeight": "400",
                     "lineHeight": 24,
@@ -1241,7 +1241,7 @@ exports[`components/channel_list_row should show results no tutorial 1`] = `
                   style={
                     [
                       {
-                        "color": "rgba(63,67,80,0.32)",
+                        "color": "rgba(0,0,0,0.32)",
                         "fontSize": 28,
                       },
                       undefined,
@@ -1280,7 +1280,7 @@ exports[`components/channel_list_row should show results no tutorial 1`] = `
         }
       >
         <ActivityIndicator
-          color="#1c58d9"
+          color="#007aff"
           size="large"
         />
       </View>
@@ -1422,7 +1422,7 @@ exports[`components/channel_list_row should show results no tutorial 2 users 1`]
         <View
           style={
             {
-              "backgroundColor": "rgba(63,67,80,0.08)",
+              "backgroundColor": "rgba(0,0,0,0.08)",
               "height": 24,
               "justifyContent": "center",
               "paddingLeft": 16,
@@ -1432,8 +1432,8 @@ exports[`components/channel_list_row should show results no tutorial 2 users 1`]
           <Text
             style={
               {
-                "color": "#3f4350",
-                "fontFamily": "OpenSans-SemiBold",
+                "color": "#000000",
+                "fontFamily": undefined,
                 "fontSize": 12,
                 "fontWeight": "600",
                 "lineHeight": 16,
@@ -1603,10 +1603,10 @@ exports[`components/channel_list_row should show results no tutorial 2 users 1`]
                 numberOfLines={1}
                 style={
                   {
-                    "color": "#3f4350",
+                    "color": "#000000",
                     "flex": 0,
                     "flexShrink": 1,
-                    "fontFamily": "OpenSans",
+                    "fontFamily": undefined,
                     "fontSize": 16,
                     "fontWeight": "400",
                     "lineHeight": 24,
@@ -1638,7 +1638,7 @@ exports[`components/channel_list_row should show results no tutorial 2 users 1`]
                   style={
                     [
                       {
-                        "color": "rgba(63,67,80,0.32)",
+                        "color": "rgba(0,0,0,0.32)",
                         "fontSize": 28,
                       },
                       undefined,
@@ -1679,7 +1679,7 @@ exports[`components/channel_list_row should show results no tutorial 2 users 1`]
         <View
           style={
             {
-              "backgroundColor": "rgba(63,67,80,0.08)",
+              "backgroundColor": "rgba(0,0,0,0.08)",
               "height": 24,
               "justifyContent": "center",
               "paddingLeft": 16,
@@ -1689,8 +1689,8 @@ exports[`components/channel_list_row should show results no tutorial 2 users 1`]
           <Text
             style={
               {
-                "color": "#3f4350",
-                "fontFamily": "OpenSans-SemiBold",
+                "color": "#000000",
+                "fontFamily": undefined,
                 "fontSize": 12,
                 "fontWeight": "600",
                 "lineHeight": 16,
@@ -1860,10 +1860,10 @@ exports[`components/channel_list_row should show results no tutorial 2 users 1`]
                 numberOfLines={1}
                 style={
                   {
-                    "color": "#3f4350",
+                    "color": "#000000",
                     "flex": 0,
                     "flexShrink": 1,
-                    "fontFamily": "OpenSans",
+                    "fontFamily": undefined,
                     "fontSize": 16,
                     "fontWeight": "400",
                     "lineHeight": 24,
@@ -1895,7 +1895,7 @@ exports[`components/channel_list_row should show results no tutorial 2 users 1`]
                   style={
                     [
                       {
-                        "color": "rgba(63,67,80,0.32)",
+                        "color": "rgba(0,0,0,0.32)",
                         "fontSize": 28,
                       },
                       undefined,
@@ -1934,7 +1934,7 @@ exports[`components/channel_list_row should show results no tutorial 2 users 1`]
         }
       >
         <ActivityIndicator
-          color="#1c58d9"
+          color="#007aff"
           size="large"
         />
       </View>

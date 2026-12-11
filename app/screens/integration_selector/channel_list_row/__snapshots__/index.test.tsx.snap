@@ -89,8 +89,8 @@ exports[`components/integration_selector/channel_list_row should match snapshot 
                   "fontSize": 12,
                 },
                 {
-                  "color": "#3f4350",
-                  "fontFamily": "OpenSans",
+                  "color": "#000000",
+                  "fontFamily": undefined,
                   "fontSize": 16,
                   "fontWeight": "400",
                   "lineHeight": 24,
@@ -109,8 +109,8 @@ exports[`components/integration_selector/channel_list_row should match snapshot 
           <Text
             style={
               {
-                "color": "#3f4350",
-                "fontFamily": "OpenSans",
+                "color": "#000000",
+                "fontFamily": undefined,
                 "fontSize": 16,
                 "fontWeight": "400",
                 "lineHeight": 24,
@@ -217,8 +217,8 @@ exports[`components/integration_selector/channel_list_row should match snapshot 
                   "fontSize": 12,
                 },
                 {
-                  "color": "#3f4350",
-                  "fontFamily": "OpenSans",
+                  "color": "#000000",
+                  "fontFamily": undefined,
                   "fontSize": 16,
                   "fontWeight": "400",
                   "lineHeight": 24,
@@ -237,8 +237,8 @@ exports[`components/integration_selector/channel_list_row should match snapshot 
           <Text
             style={
               {
-                "color": "#3f4350",
-                "fontFamily": "OpenSans",
+                "color": "#000000",
+                "fontFamily": undefined,
                 "fontSize": 16,
                 "fontWeight": "400",
                 "lineHeight": 24,
@@ -345,8 +345,8 @@ exports[`components/integration_selector/channel_list_row should match snapshot 
                   "fontSize": 12,
                 },
                 {
-                  "color": "#3f4350",
-                  "fontFamily": "OpenSans",
+                  "color": "#000000",
+                  "fontFamily": undefined,
                   "fontSize": 16,
                   "fontWeight": "400",
                   "lineHeight": 24,
@@ -365,8 +365,8 @@ exports[`components/integration_selector/channel_list_row should match snapshot 
           <Text
             style={
               {
-                "color": "#3f4350",
-                "fontFamily": "OpenSans",
+                "color": "#000000",
+                "fontFamily": undefined,
                 "fontSize": 16,
                 "fontWeight": "400",
                 "lineHeight": 24,
@@ -473,8 +473,8 @@ exports[`components/integration_selector/channel_list_row should match snapshot 
                   "fontSize": 12,
                 },
                 {
-                  "color": "#3f4350",
-                  "fontFamily": "OpenSans",
+                  "color": "#000000",
+                  "fontFamily": undefined,
                   "fontSize": 16,
                   "fontWeight": "400",
                   "lineHeight": 24,
@@ -493,8 +493,8 @@ exports[`components/integration_selector/channel_list_row should match snapshot 
           <Text
             style={
               {
-                "color": "#3f4350",
-                "fontFamily": "OpenSans",
+                "color": "#000000",
+                "fontFamily": undefined,
                 "fontSize": 16,
                 "fontWeight": "400",
                 "lineHeight": 24,
@@ -601,8 +601,8 @@ exports[`components/integration_selector/channel_list_row should match snapshot 
                   "fontSize": 12,
                 },
                 {
-                  "color": "#3f4350",
-                  "fontFamily": "OpenSans",
+                  "color": "#000000",
+                  "fontFamily": undefined,
                   "fontSize": 16,
                   "fontWeight": "400",
                   "lineHeight": 24,
@@ -621,8 +621,8 @@ exports[`components/integration_selector/channel_list_row should match snapshot 
           <Text
             style={
               {
-                "color": "#3f4350",
-                "fontFamily": "OpenSans",
+                "color": "#000000",
+                "fontFamily": undefined,
                 "fontSize": 16,
                 "fontWeight": "400",
                 "lineHeight": 24,

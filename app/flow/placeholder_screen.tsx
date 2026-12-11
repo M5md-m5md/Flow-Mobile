@@ -2,21 +2,22 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {Pressable, Text, View} from 'react-native';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {useTheme} from '@context/theme';
-import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
-import {typography} from '@utils/typography';
 
-const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
-    safe: {flex: 1, backgroundColor: theme.centerChannelBg},
-    h1: {color: theme.centerChannelColor, ...typography('Heading', 700, 'SemiBold'), paddingHorizontal: 16, paddingTop: 12},
+import {LARGE_TITLE, iosColors} from './today/ios';
+
+// Same frame as Today: grouped background, toolbar height above a large title.
+const getStyles = (c: ReturnType<typeof iosColors>) => StyleSheet.create({
+    safe: {flex: 1, backgroundColor: c.bg},
+    h1: {...LARGE_TITLE, color: c.label, paddingHorizontal: 20, paddingTop: 52},
     empty: {flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 16},
-    body: {color: changeOpacity(theme.centerChannelColor, 0.56), ...typography('Body', 200), textAlign: 'center'},
-    button: {paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12, backgroundColor: changeOpacity(theme.centerChannelColor, 0.08)},
-    buttonText: {color: changeOpacity(theme.centerChannelColor, 0.48), ...typography('Body', 100, 'SemiBold')},
-}));
+    body: {fontSize: 17, color: c.label2, textAlign: 'center'},
+    button: {paddingHorizontal: 20, minHeight: 50, paddingVertical: 12, justifyContent: 'center', borderRadius: 25, backgroundColor: c.cell},
+    buttonText: {fontSize: 15, fontWeight: '600', color: c.label2, textAlign: 'center'},
+});
 
 type Props = {
     title: string;
@@ -27,7 +28,7 @@ type Props = {
 
 /** A tab with nothing in it yet: a title and a quiet line. */
 export default function PlaceholderScreen({title, body, disabledAction, testID}: Props) {
-    const styles = getStyles(useTheme());
+    const styles = getStyles(iosColors(useTheme()));
     return (
         <SafeAreaView
             style={styles.safe}

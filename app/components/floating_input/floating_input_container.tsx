@@ -84,7 +84,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         paddingHorizontal: 16,
         color: theme.centerChannelColor,
         borderColor: changeOpacity(theme.centerChannelColor, 0.16),
-        borderRadius: 4,
+        borderRadius: 12, // Flow: iOS rounded fields
         borderWidth: BORDER_DEFAULT_WIDTH,
         backgroundColor: theme.centerChannelBg,
         gap: 8,

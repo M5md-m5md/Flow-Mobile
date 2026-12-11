@@ -117,15 +117,7 @@ class AppDelegate: ExpoAppDelegate, OrientationLockable {
 
         reactNativeDelegate = delegate
         reactNativeFactory = factory
-
-        #if os(iOS) || os(tvOS)
-        window = UIWindow(frame: UIScreen.main.bounds)
-        factory.startReactNative(
-            withModuleName: "Mattermost",
-            in: window,
-            launchOptions: launchOptions
-        )
-        #endif
+        // The window and React Native start in SceneDelegate: the iOS 27 SDK requires the UIScene life cycle.
 
         let result = super.application(application, didFinishLaunchingWithOptions: launchOptions)
 
@@ -342,5 +334,79 @@ class ReactNativeDelegate: ExpoReactNativeFactoryDelegate {
         #else
         return Bundle.main.url(forResource: "main", withExtension: "jsbundle")
         #endif
+    }
+}
+
+// MARK: - SceneDelegate
+
+// Single-window scene. It creates the window, starts React Native in it,
+// and forwards scene events to the AppDelegate methods that UIKit no longer
+// calls once the app adopts the UIScene life cycle.
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
+    private var appDelegate: AppDelegate? {
+        UIApplication.shared.delegate as? AppDelegate
+    }
+
+    func scene(
+        _ scene: UIScene,
+        willConnectTo session: UISceneSession,
+        options connectionOptions: UIScene.ConnectionOptions
+    ) {
+        guard let windowScene = scene as? UIWindowScene,
+              let appDelegate = appDelegate,
+              let factory = appDelegate.reactNativeFactory else { return }
+
+        // Launch URLs and notifications now arrive here, not in the app launch options.
+        var launchOptions: [UIApplication.LaunchOptionsKey: Any] = [:]
+        if let url = connectionOptions.urlContexts.first?.url {
+            launchOptions[.url] = url
+        }
+        if let userInfo = connectionOptions.notificationResponse?.notification.request.content.userInfo {
+            launchOptions[.remoteNotification] = userInfo
+        }
+
+        let window = UIWindow(windowScene: windowScene)
+        self.window = window
+        appDelegate.window = window
+        factory.startReactNative(
+            withModuleName: "Mattermost",
+            in: window,
+            launchOptions: launchOptions
+        )
+
+        if let userActivity = connectionOptions.userActivities.first {
+            self.scene(scene, continue: userActivity)
+        }
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        appDelegate?.applicationDidBecomeActive(UIApplication.shared)
+    }
+
+    func sceneWillResignActive(_ scene: UIScene) {
+        appDelegate?.applicationWillResignActive(UIApplication.shared)
+    }
+
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        appDelegate?.applicationWillEnterForeground(UIApplication.shared)
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        appDelegate?.applicationDidEnterBackground(UIApplication.shared)
+    }
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        guard let context = URLContexts.first else { return }
+        var options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+        if let source = context.options.sourceApplication {
+            options[.sourceApplication] = source
+        }
+        _ = appDelegate?.application(UIApplication.shared, open: context.url, options: options)
+    }
+
+    func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        _ = appDelegate?.application(UIApplication.shared, continue: userActivity) { _ in }
     }
 }

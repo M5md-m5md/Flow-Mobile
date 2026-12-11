@@ -48,7 +48,7 @@ const getStyleFromTheme = makeStyleSheetFromTheme((theme) => {
             borderStyle: 'solid',
         },
         roundCorners: {
-            borderRadius: 4,
+            borderRadius: 14, // Flow: matches option_box
         },
         content: {
             flexDirection: 'row',

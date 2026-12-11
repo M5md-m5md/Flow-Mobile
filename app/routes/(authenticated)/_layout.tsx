@@ -13,7 +13,12 @@ import {useHasCredentials} from '@hooks/use_has_credentials';
 import {makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
+import {SHEETS} from '../../flow/constants';
+
 import type {NativeStackNavigationOptions} from '@react-navigation/native-stack';
+
+const FLOW_SHEET_ROUTES = Object.values(SHEETS);
+const FLOW_SHEET_OPTIONS: NativeStackNavigationOptions = {presentation: 'modal', sheetGrabberVisible: true};
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     safeAreaView: {
@@ -61,6 +66,14 @@ function AuthenticatedLayout() {
             <GlobalClassificationBannerContainer hostName={bannerHostName}>
                 <Stack screenOptions={stackScreenOptions}>
                     <Stack.Screen name='(home)'/>
+                    {/* Flow: the sheets must be declared here; a presentation set inside the screen comes too late and the screen opens full-screen with no way back. */}
+                    {FLOW_SHEET_ROUTES.map((name) => (
+                        <Stack.Screen
+                            key={name}
+                            name={name}
+                            options={FLOW_SHEET_OPTIONS}
+                        />
+                    ))}
                 </Stack>
             </GlobalClassificationBannerContainer>
             <PortalHost name={bannerHostName}/>

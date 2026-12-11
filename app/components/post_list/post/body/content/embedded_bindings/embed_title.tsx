@@ -6,6 +6,7 @@ import {View} from 'react-native';
 
 import Markdown from '@components/markdown';
 import {makeStyleSheetFromTheme} from '@utils/theme';
+import {fontFace} from '@utils/typography';
 
 import type {AvailableScreens} from '@typings/screens/navigation';
 
@@ -25,7 +26,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
         },
         title: {
             color: theme.centerChannelColor,
-            fontFamily: 'OpenSans-SemiBold',
+            ...fontFace('OpenSans-SemiBold'),
             marginBottom: 5,
             fontSize: 14,
             lineHeight: 20,

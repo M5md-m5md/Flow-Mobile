@@ -10,6 +10,7 @@ import {usePreventDoubleTap} from '@hooks/utils';
 import {getStatusColors} from '@utils/message_attachment';
 import {makeStyleSheetFromTheme, changeOpacity} from '@utils/theme';
 import {secureGetFromRecord} from '@utils/types';
+import {fontFace} from '@utils/typography';
 
 import ActionButtonText from './action_button_text';
 
@@ -43,7 +44,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
         text: {
             color: STATUS_COLORS.default,
             fontSize: 15,
-            fontFamily: 'OpenSans-SemiBold',
+            ...fontFace('OpenSans-SemiBold'),
             lineHeight: 17,
         },
     };

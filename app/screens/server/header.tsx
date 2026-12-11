@@ -9,6 +9,8 @@ import {useIsTablet} from '@hooks/device';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
+import {LARGE_TITLE} from '../../flow/today/ios';
+
 type Props = {
     additionalServer: boolean;
     theme: Theme;
@@ -22,12 +24,10 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         paddingHorizontal: 24,
     },
     connect: {
-        letterSpacing: -1,
         color: theme.centerChannelColor,
         marginTop: 12,
         marginBottom: 12,
-        ...typography('Heading', 1000, 'SemiBold'),
-        lineHeight: 48,
+        ...LARGE_TITLE,
     },
     connectTablet: {
         width: undefined,

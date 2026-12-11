@@ -7,6 +7,7 @@ import {PixelRatio, StyleSheet, Text, useWindowDimensions, View} from 'react-nat
 import {useTheme} from '@context/theme';
 import {useIsTablet} from '@hooks/device';
 import {makeStyleSheetFromTheme} from '@utils/theme';
+import {fontFace} from '@utils/typography';
 
 type ImageFileOverlayProps = {
     value: number;
@@ -22,7 +23,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     },
     moreImagesText: {
         color: theme.sidebarHeaderTextColor,
-        fontFamily: 'OpenSans',
+        ...fontFace('OpenSans'),
         textAlign: 'center',
     },
 }));

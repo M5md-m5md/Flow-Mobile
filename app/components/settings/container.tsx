@@ -2,11 +2,15 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {ScrollView} from 'react-native';
+import {ScrollView, View} from 'react-native';
 import {type Edge, SafeAreaView} from 'react-native-safe-area-context';
 
 import {useTheme} from '@context/theme';
 import {makeStyleSheetFromTheme} from '@utils/theme';
+
+import {GROUP_RADIUS, iosColors} from '../../flow/today/ios';
+
+import SettingBlock from './block';
 
 const edges: Edge[] = ['left', 'right', 'bottom'];
 
@@ -14,14 +18,21 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
     return {
         container: {
             flex: 1,
-            backgroundColor: theme.centerChannelBg,
+            backgroundColor: iosColors(theme).bg, // Flow: iOS grouped background, as the Today screen
+        },
+        group: {
+            backgroundColor: iosColors(theme).cell,
+            borderRadius: GROUP_RADIUS,
+            paddingHorizontal: 16,
+            overflow: 'hidden',
         },
 
         // Padding on scroll content, not the ScrollView frame, so the scroll indicator stays at the safe-area edge.
         contentContainerStyle: {
-            marginTop: 8,
+            marginTop: 16,
             flexGrow: 1,
-            paddingHorizontal: 20,
+            paddingHorizontal: 16,
+            paddingBottom: 24,
         },
     };
 });
@@ -29,11 +40,18 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
 type SettingContainerProps = {
     children: React.ReactNode;
     testID?: string;
+
+    /** Flow: false for screens with their own layout (About), which are not a list of rows. */
+    grouped?: boolean;
 };
 
-const SettingContainer = ({children, testID}: SettingContainerProps) => {
+const SettingContainer = ({children, testID, grouped = true}: SettingContainerProps) => {
     const theme = useTheme();
     const styles = getStyleSheet(theme);
+
+    // Screens made of SettingBlocks get one rounded group per block; other screens get one group for all rows.
+    const hasBlocks = React.Children.toArray(children).some((c) => React.isValidElement(c) && c.type === SettingBlock);
+    const content = grouped && !hasBlocks ? <View style={styles.group}>{children}</View> : children;
 
     return (
         <SafeAreaView
@@ -46,7 +64,7 @@ const SettingContainer = ({children, testID}: SettingContainerProps) => {
                 alwaysBounceVertical={false}
                 testID={`${testID}.scroll_view`}
             >
-                {children}
+                {content}
             </ScrollView>
         </SafeAreaView>
     );

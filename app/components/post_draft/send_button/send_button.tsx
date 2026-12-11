@@ -34,9 +34,9 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
         },
         sendButton: {
             backgroundColor: theme.buttonBg,
-            borderRadius: 4,
-            height: 32,
-            width: 80,
+            borderRadius: 18, // Flow: round send button, as the Catch up composer
+            height: 36,
+            width: 36,
             alignItems: 'center',
             justifyContent: 'center',
         },
@@ -110,7 +110,7 @@ const SendButton: React.FC<Props> = ({
                 <View style={viewStyle}>
                     <CompassIcon
                         name='send'
-                        size={24}
+                        size={18}
                         color={buttonColor}
                     />
                 </View>

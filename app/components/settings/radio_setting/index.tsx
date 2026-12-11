@@ -7,6 +7,7 @@ import {View} from 'react-native';
 import {useTheme} from '@context/theme';
 import {makeStyleSheetFromTheme, changeOpacity} from '@utils/theme';
 
+import {iosColors} from '../../../flow/today/ios';
 import Footer from '../footer';
 import Label from '../label';
 
@@ -17,7 +18,7 @@ import type {AvailableScreens} from '@typings/screens/navigation';
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
     return {
         items: {
-            backgroundColor: theme.centerChannelBg,
+            backgroundColor: iosColors(theme).cell, // Flow: matches the grouped cell, also in dark themes
             borderTopWidth: 1,
             borderBottomWidth: 1,
             borderTopColor: changeOpacity(theme.centerChannelColor, 0.1),

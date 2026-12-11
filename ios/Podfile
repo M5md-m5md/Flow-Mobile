@@ -128,6 +128,10 @@ post_install do |installer|
       if bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
         bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
       end
+      # The iOS 27.2 SDK marks UIMenuElement.subtitle as iOS 16+; ExpoRouter uses it unguarded.
+      if t.name == 'ExpoRouter' && bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 16.0
+        bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
+      end
     end
 
   end

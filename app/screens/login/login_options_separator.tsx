@@ -6,6 +6,7 @@ import {View} from 'react-native';
 
 import FormattedText from '@components/formatted_text';
 import {makeStyleSheetFromTheme, changeOpacity} from '@utils/theme';
+import {fontFace} from '@utils/typography';
 
 type LoginOptionsSeparatorProps = {
     theme: Theme;
@@ -27,7 +28,7 @@ const getStyleFromTheme = makeStyleSheetFromTheme((theme: Theme) => ({
         marginLeft: 6,
         textAlign: 'center',
         color: changeOpacity(theme.centerChannelColor, 0.64),
-        fontFamily: 'OpenSans',
+        ...fontFace('OpenSans'),
         fontSize: 12,
         top: -2,
     },

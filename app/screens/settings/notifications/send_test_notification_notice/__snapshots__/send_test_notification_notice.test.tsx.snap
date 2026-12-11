@@ -18,11 +18,11 @@ exports[`SendTestNotificationNotice should match snapshot 1`] = `
           "borderWidth": 1,
         },
         {
-          "backgroundColor": "rgba(93,137,234,0.08)",
-          "borderColor": "rgba(93,137,234,0.16)",
+          "backgroundColor": "rgba(0,122,255,0.08)",
+          "borderColor": "rgba(0,122,255,0.16)",
         },
         {
-          "borderRadius": 4,
+          "borderRadius": 14,
         },
       ]
     }
@@ -48,7 +48,7 @@ exports[`SendTestNotificationNotice should match snapshot 1`] = `
               "fontSize": 20,
             },
             {
-              "color": "#5d89ea",
+              "color": "#007aff",
             },
             {
               "fontFamily": "compass-icons",
@@ -74,8 +74,8 @@ exports[`SendTestNotificationNotice should match snapshot 1`] = `
         <Text
           style={
             {
-              "color": "#3f4350",
-              "fontFamily": "OpenSans-SemiBold",
+              "color": "#000000",
+              "fontFamily": undefined,
               "fontSize": 14,
               "fontWeight": "600",
               "lineHeight": 20,
@@ -102,8 +102,8 @@ exports[`SendTestNotificationNotice should match snapshot 1`] = `
               selectable={false}
               style={
                 {
-                  "color": "#3f4350",
-                  "fontFamily": "OpenSans",
+                  "color": "#000000",
+                  "fontFamily": undefined,
                   "fontSize": 14,
                   "fontWeight": "400",
                   "lineHeight": 20,
@@ -182,9 +182,9 @@ exports[`SendTestNotificationNotice should match snapshot 1`] = `
                 style={
                   {
                     "alignItems": "center",
-                    "backgroundColor": "#1c58d9",
+                    "backgroundColor": "#007aff",
                     "borderColor": "#2089dc",
-                    "borderRadius": 4,
+                    "borderRadius": 999,
                     "borderWidth": 0,
                     "flexDirection": "row",
                     "justifyContent": "center",
@@ -209,7 +209,7 @@ exports[`SendTestNotificationNotice should match snapshot 1`] = `
                     style={
                       {
                         "color": "#ffffff",
-                        "fontFamily": "OpenSans-SemiBold",
+                        "fontFamily": undefined,
                         "fontSize": 14,
                         "fontWeight": "600",
                         "lineHeight": 20,
@@ -281,9 +281,9 @@ exports[`SendTestNotificationNotice should match snapshot 1`] = `
                 style={
                   {
                     "alignItems": "center",
-                    "backgroundColor": "rgba(28,88,217,0.08)",
+                    "backgroundColor": "rgba(0,122,255,0.08)",
                     "borderColor": "#2089dc",
-                    "borderRadius": 4,
+                    "borderRadius": 999,
                     "borderWidth": 0,
                     "flexDirection": "row",
                     "justifyContent": "center",
@@ -310,7 +310,7 @@ exports[`SendTestNotificationNotice should match snapshot 1`] = `
                       style={
                         [
                           {
-                            "color": "#1c58d9",
+                            "color": "#007aff",
                             "fontSize": 18,
                           },
                           undefined,
@@ -331,8 +331,8 @@ exports[`SendTestNotificationNotice should match snapshot 1`] = `
                     numberOfLines={1}
                     style={
                       {
-                        "color": "#1c58d9",
-                        "fontFamily": "OpenSans-SemiBold",
+                        "color": "#007aff",
+                        "fontFamily": undefined,
                         "fontSize": 14,
                         "fontWeight": "600",
                         "lineHeight": 20,

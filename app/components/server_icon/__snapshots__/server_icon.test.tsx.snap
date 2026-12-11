@@ -50,7 +50,7 @@ exports[`Server Icon Server Icon Component should match snapshot 1`] = `
       style={
         [
           {
-            "color": "rgba(255,255,255,0.56)",
+            "color": "rgba(0,0,0,0.56)",
             "fontSize": 24,
           },
           undefined,
@@ -120,7 +120,7 @@ exports[`Server Icon Server Icon Component should match snapshot with mentions 1
       style={
         [
           {
-            "color": "rgba(255,255,255,0.56)",
+            "color": "rgba(0,0,0,0.56)",
             "fontSize": 24,
           },
           undefined,
@@ -141,13 +141,13 @@ exports[`Server Icon Server Icon Component should match snapshot with mentions 1
       style={
         {
           "alignSelf": "flex-end",
-          "backgroundColor": "#ffffff",
-          "borderColor": "#162545",
+          "backgroundColor": "#007aff",
+          "borderColor": "#e5e5ea",
           "borderRadius": 11,
           "borderWidth": 2,
-          "color": "#1e325c",
-          "fontFamily": "OpenSans-Bold",
+          "color": "#ffffff",
           "fontSize": 12,
+          "fontWeight": "700",
           "height": 22,
           "left": 13,
           "lineHeight": 16.5,
@@ -224,7 +224,7 @@ exports[`Server Icon Server Icon Component should match snapshot with unreads 1`
       style={
         [
           {
-            "color": "rgba(255,255,255,0.56)",
+            "color": "rgba(0,0,0,0.56)",
             "fontSize": 24,
           },
           undefined,
@@ -245,13 +245,13 @@ exports[`Server Icon Server Icon Component should match snapshot with unreads 1`
       style={
         {
           "alignSelf": "flex-end",
-          "backgroundColor": "#ffffff",
-          "borderColor": "#162545",
+          "backgroundColor": "#007aff",
+          "borderColor": "#e5e5ea",
           "borderRadius": 6,
           "borderWidth": 2,
-          "color": "#1e325c",
-          "fontFamily": "OpenSans-Bold",
+          "color": "#ffffff",
           "fontSize": 12,
+          "fontWeight": "700",
           "height": 12,
           "left": 18,
           "lineHeight": 16.5,

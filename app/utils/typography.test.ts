@@ -1,7 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {typography, type FontSizes, type FontStyles, type FontTypes} from './typography';
+import {Platform} from 'react-native';
+
+import {fontFace, typography, type FontSizes, type FontStyles, type FontTypes} from './typography';
 
 describe('Typography', () => {
     const testCases: Array<[FontTypes, FontSizes, FontStyles | undefined, string]> = [
@@ -27,7 +29,9 @@ describe('Typography', () => {
         it(`returns correct typography for type: ${type}, size: ${size}, style: ${style}`, () => {
             const result = typography(type, size, style);
             expect(result).toBeDefined();
-            expect(result.fontFamily).toBe(expectedFontFamily);
+
+            // Flow: iOS uses the system font, so the named family applies on Android only.
+            expect(result.fontFamily).toBe(Platform.OS === 'ios' ? undefined : expectedFontFamily);
 
             switch (size) {
                 case 1200:
@@ -122,5 +126,16 @@ describe('Typography', () => {
                     }
             }
         });
+    });
+
+    it('maps a named font face to a system font weight on iOS', () => {
+        if (Platform.OS !== 'ios') {
+            expect(fontFace('OpenSans-SemiBold')).toEqual({fontFamily: 'OpenSans-SemiBold'});
+            return;
+        }
+        expect(fontFace('OpenSans-SemiBold')).toEqual({fontWeight: '600'});
+        expect(fontFace('Metropolis-Bold')).toEqual({fontWeight: '700'});
+        expect(fontFace('OpenSans-Italic')).toEqual({fontWeight: '400', fontStyle: 'italic'});
+        expect(fontFace('OpenSans')).toEqual({fontWeight: '400'});
     });
 });

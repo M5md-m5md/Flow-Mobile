@@ -8,6 +8,7 @@ import {StyleSheet, Text, View} from 'react-native';
 import CompassIcon from '@components/compass_icon';
 import FormattedText from '@components/formatted_text';
 import {changeOpacity} from '@utils/theme';
+import {fontFace} from '@utils/typography';
 import {displayUsername} from '@utils/user';
 
 import type {CallSession, LiveCaptionMobile} from '@calls/types/calls';
@@ -46,7 +47,7 @@ const styles = StyleSheet.create({
     },
     text: {
         color: '#FFF',
-        fontFamily: 'Open Sans',
+        ...fontFace('OpenSans'),
         fontSize: 16,
         fontStyle: 'normal',
         fontWeight: '400',
