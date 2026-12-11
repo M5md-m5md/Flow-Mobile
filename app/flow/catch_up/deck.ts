@@ -54,21 +54,20 @@ export function swipe<T>(s: DeckState<T>, result: 'read' | 'later'): DeckState<T
     if (!item) {
         return s;
     }
-    if (result === 'read') {
-        return {...s, queue: rest, read: s.read + 1, last: {result, item}};
-    }
-    return {...s, queue: [...rest, item], last: {result, item}};
+
+    // Keep Unread leaves the deck too (Slack's Catch up): it stays unread in Messages, not in this deck.
+    return {...s, queue: rest, read: s.read + (result === 'read' ? 1 : 0), last: {result, item}};
 }
+
+/** The "{n} Left" count: cards still in the deck. */
+export const remaining = <T>(s: DeckState<T>) => s.queue.length;
 
 export function undo<T>(s: DeckState<T>): DeckState<T> {
     if (!s.last) {
         return s;
     }
     const {result, item} = s.last;
-    if (result === 'read') {
-        return {...s, queue: [item, ...s.queue], read: s.read - 1, last: undefined};
-    }
-    return {...s, queue: [item, ...s.queue.slice(0, -1)], last: undefined};
+    return {...s, queue: [item, ...s.queue], read: s.read - (result === 'read' ? 1 : 0), last: undefined};
 }
 
 /** Mark every remaining card read. Returns the items to send, the pending one included. */

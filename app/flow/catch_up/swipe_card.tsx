@@ -1,8 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {type ReactNode} from 'react';
-import {useIntl} from 'react-intl';
+import React, {useImperativeHandle, type ReactNode, type Ref} from 'react';
+import {defineMessages, useIntl} from 'react-intl';
 import {StyleSheet, View} from 'react-native';
 import {Gesture, GestureDetector} from 'react-native-gesture-handler';
 import Animated, {
@@ -19,12 +19,20 @@ import {usePalette} from '../perch/palette';
 
 import {swipeResult} from './deck';
 
+/** The buttons under the card fling it the same way a swipe does. */
+export type SwipeCardHandle = {fling: (result: 'read' | 'later') => void};
+
 type Props = {
     width: number;
     onSwiped: (result: 'read' | 'later') => void;
-    children: ReactNode; // the card body: the swipe surface
-    dock?: ReactNode; // below the body, outside the gesture; fades while dragging
+    children: ReactNode; // the card: the swipe surface
+    ref?: Ref<SwipeCardHandle>;
 };
+
+const messages = defineMessages({
+    read: {id: 'flow.catch_up.read', defaultMessage: 'READ'},
+    unread: {id: 'flow.catch_up.unread_stamp', defaultMessage: 'UNREAD'},
+});
 
 // Perch's SwipeCardLayout: the axis is decided once, past the touch slop, with a 1.2x bias.
 const SLOP = 10;
@@ -38,8 +46,8 @@ const styles = StyleSheet.create({
     stamp: {position: 'absolute', top: 58, fontSize: 15, fontWeight: '800', letterSpacing: 1.8, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 10, borderWidth: 2.5},
 });
 
-/** The front card: drag right for read, left for later. Neither sends anything. */
-export default function SwipeCard({width, onSwiped, children, dock}: Props) {
+/** The front card: drag right for Mark as Read, left for Keep Unread. Neither sends anything here. */
+export default function SwipeCard({width, onSwiped, children, ref}: Props) {
     const p = usePalette();
     const intl = useIntl();
     const reduceMotion = useReducedMotion();
@@ -47,6 +55,16 @@ export default function SwipeCard({width, onSwiped, children, dock}: Props) {
     const tx = useSharedValue(0);
     const startX = useSharedValue(0);
     const startY = useSharedValue(0);
+
+    // Off the screen to the right (read) or left (unread), then tell the deck.
+    const away = (result: 'read' | 'later') => {
+        'worklet';
+        tx.value = withTiming((result === 'read' ? 1 : -1) * width * 1.3, {duration: reduceMotion ? 0 : 280, easing: EASE}, (done) => {
+            if (done) {
+                scheduleOnRN(onSwiped, result);
+            }
+        });
+    };
 
     const pan = Gesture.Pan().
         manualActivation(true).
@@ -72,13 +90,10 @@ export default function SwipeCard({width, onSwiped, children, dock}: Props) {
                 tx.value = withTiming(0, {duration: reduceMotion ? 0 : 320, easing: EASE});
                 return;
             }
-            const target = (result === 'read' ? 1 : -1) * width * 1.3;
-            tx.value = withTiming(target, {duration: reduceMotion ? 0 : 260, easing: EASE}, (done) => {
-                if (done) {
-                    scheduleOnRN(onSwiped, result);
-                }
-            });
+            away(result);
         });
+
+    useImperativeHandle(ref, () => ({fling: away}));
 
     const cardStyle = useAnimatedStyle(() => ({
         opacity: interpolate(Math.abs(tx.value), [width * 0.6, width * 1.3], [1, 0], 'clamp'),
@@ -89,25 +104,23 @@ export default function SwipeCard({width, onSwiped, children, dock}: Props) {
     }));
     const readStyle = useAnimatedStyle(() => ({opacity: interpolate(tx.value, [0, STAMP_AT], [0, 1], 'clamp')}));
     const laterStyle = useAnimatedStyle(() => ({opacity: interpolate(tx.value, [-STAMP_AT, 0], [1, 0], 'clamp')}));
-    const dockStyle = useAnimatedStyle(() => ({opacity: interpolate(Math.abs(tx.value), [0, 60], [1, 0], 'clamp')}));
 
     return (
-        <Animated.View style={[styles.card, {backgroundColor: p.canvas}, cardStyle]}>
+        <Animated.View style={[styles.card, cardStyle]}>
             <GestureDetector gesture={pan}>
                 <View style={styles.body}>{children}</View>
             </GestureDetector>
-            {Boolean(dock) && <Animated.View style={dockStyle}>{dock}</Animated.View>}
             <Animated.Text
                 pointerEvents='none'
                 style={[styles.stamp, {left: 20, color: p.green, borderColor: p.green, transform: [{rotate: '-8deg'}]}, readStyle]}
             >
-                {intl.formatMessage({id: 'flow.catch_up.read', defaultMessage: 'READ'})}
+                {intl.formatMessage(messages.read)}
             </Animated.Text>
             <Animated.Text
                 pointerEvents='none'
                 style={[styles.stamp, {right: 20, color: p.amber, borderColor: p.amber, transform: [{rotate: '8deg'}]}, laterStyle]}
             >
-                {intl.formatMessage({id: 'flow.catch_up.later', defaultMessage: 'LATER'})}
+                {intl.formatMessage(messages.unread)}
             </Animated.Text>
         </Animated.View>
     );

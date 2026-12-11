@@ -2,9 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode} from 'react';
-import {useIntl} from 'react-intl';
-import {AppState, BackHandler, DeviceEventEmitter, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions} from 'react-native';
-import Animated, {FadeIn, FadeOut} from 'react-native-reanimated';
+import {defineMessages, useIntl} from 'react-intl';
+import {AppState, BackHandler, DeviceEventEmitter, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {switchToChannelById} from '@actions/remote/channel';
@@ -14,30 +13,28 @@ import {NavigationStore} from '@store/navigation_store';
 
 import {TODAY} from '../constants';
 import {usePalette, type Palette} from '../perch/palette';
-import {BackBtn, Btn, BtnRow, Sheet, useToast, useUi} from '../perch/ui';
+import {BackBtn, useToast} from '../perch/ui';
 import Sym from '../today/sym';
 
-import {initDeck, pendingRead, settle, swipe, undo, type DeckState} from './deck';
-import SwipeCard from './swipe_card';
-
-import type {CardMeta} from './card_face';
+import {Pic, type CardMeta} from './card_face';
+import Composer from './composer';
+import {initDeck, pendingRead, remaining, settle, swipe, undo, type DeckState} from './deck';
+import SwipeCard, {type SwipeCardHandle} from './swipe_card';
 
 type Keyed = {key: string};
 
 type Props<T extends Keyed> = {
     items: T[];
-    scope: string; // NEEDS YOU, HEADS UP ...
-    name: string; // "Needs you", for "Needs you is clear"
     renderFace: (item: T, onMeta: (m: CardMeta) => void) => ReactNode;
 
     /** Sends the reads that became final. Resolves true when some are queued for retry (offline). */
     commit?: (items: T[]) => Promise<boolean>;
     retry?: () => Promise<number>;
 
-    /** Sends a typed reply. Resolves false on failure. Without it the reply is not sent (sample cards). */
+    /** Posts a message into the card's conversation. Resolves false on failure. Without it there is no composer (sample cards). */
     send?: (item: T, text: string) => Promise<boolean>;
 
-    /** Marketing: "Clear all N" replaces the reply dock. */
+    /** Marketing: "Clear all" in the top bar. */
     onClearAll?: () => void;
     onClose: (read: number) => void;
 };
@@ -53,38 +50,46 @@ function reducer<T>(s: DeckState<T>, a: Action): DeckState<T> {
 }
 
 const RETRY_MS = 30000;
+const DONE_MS = 1400; // the caught-up screen, then back
+
+const messages = defineMessages({
+    left: {id: 'flow.deck.left', defaultMessage: '{n} Left'},
+    keepUnread: {id: 'flow.deck.keep_unread', defaultMessage: 'Keep Unread'},
+    markRead: {id: 'flow.deck.mark_read', defaultMessage: 'Mark as Read'},
+    open: {id: 'flow.deck.open_full', defaultMessage: 'Open the full conversation'},
+    clearAll: {id: 'flow.deck.clear_all_short', defaultMessage: 'Clear all'},
+    undo: {id: 'flow.catch_up.undo', defaultMessage: 'Undo'},
+    readToast: {id: 'flow.deck.read_toast', defaultMessage: 'Read'},
+    unreadToast: {id: 'flow.deck.unread_toast', defaultMessage: 'Kept unread'},
+    sent: {id: 'flow.deck.sent', defaultMessage: 'Sent to {who}'},
+    sendFailed: {id: 'flow.deck.send_failed', defaultMessage: 'Not sent. Try again.'},
+    caughtUp: {id: 'flow.deck.caught_up', defaultMessage: 'You\'re all caught up'},
+    offline: {id: 'flow.catch_up.offline', defaultMessage: 'Will sync when online'},
+});
 
 const getStyles = (p: Palette) => StyleSheet.create({
     container: {flex: 1, backgroundColor: p.canvas},
-    dhead: {flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6, zIndex: 5},
-    scope: {fontSize: 11, fontWeight: '700', letterSpacing: 0.9, color: p.green, backgroundColor: p.greenTint, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden'},
-    src: {flexShrink: 1, fontSize: 11, fontWeight: '700', letterSpacing: 0.9, color: p.faint},
-    ctr: {marginLeft: 'auto', fontSize: 13, fontWeight: '600', color: p.faint},
-    stage: {flex: 1},
-    under: {...StyleSheet.absoluteFillObject, backgroundColor: p.canvas, opacity: 0.9, transform: [{scale: 0.96}]},
-    dock: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingTop: 12, paddingBottom: 18},
-    reply: {width: 64, height: 64, borderRadius: 32, backgroundColor: p.teal, alignItems: 'center', justifyContent: 'center', shadowColor: p.teal, shadowOpacity: 0.32, shadowRadius: 9, shadowOffset: {width: 0, height: 6}},
-    hint: {textAlign: 'center', fontSize: 12.5, color: p.faint, marginTop: -8},
-    clearAll: {marginHorizontal: 20, marginTop: 12, marginBottom: 18, height: 56, borderRadius: 28, borderWidth: 1, borderColor: p.line2, backgroundColor: p.card, alignItems: 'center', justifyContent: 'center'},
-    clearAllText: {fontSize: 17, fontWeight: '600', color: p.dim},
+    top: {height: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12},
+    side: {width: 80, flexDirection: 'row'},
+    title: {flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700', color: p.text},
+    clearAll: {marginLeft: 'auto', fontSize: 15, fontWeight: '600', color: p.dim},
+    stage: {flex: 1, marginHorizontal: 12, marginTop: 4},
+    card: {flex: 1, borderRadius: 30, borderWidth: 1, borderColor: p.line2, backgroundColor: p.card, overflow: 'hidden'},
+    under: {...StyleSheet.absoluteFillObject, transform: [{scale: 0.96}], opacity: 0.6},
+    head: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.line2},
+    headName: {flexShrink: 1, fontSize: 17, fontWeight: '700', color: p.text},
+    face: {flex: 1},
+    btns: {flexDirection: 'row', gap: 12, paddingHorizontal: 12, paddingTop: 14, paddingBottom: 8},
+    btn: {flex: 1, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center'},
+    keep: {backgroundColor: p.card2},
+    keepText: {fontSize: 17, fontWeight: '600', color: p.text},
+    mark: {backgroundColor: p.teal},
+    markText: {fontSize: 17, fontWeight: '600', color: p.onTeal},
     done: {flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30},
     ck: {width: 52, height: 52, borderRadius: 26, backgroundColor: p.greenTint, alignItems: 'center', justifyContent: 'center', marginBottom: 16},
     ckText: {color: p.green, fontSize: 24},
     doneH: {fontSize: 24, fontWeight: '700', letterSpacing: -0.5, color: p.text, textAlign: 'center'},
-    doneP: {fontSize: 15, color: p.dim, marginTop: 6, textAlign: 'center'},
-    doneBtn: {width: 220, marginTop: 22, flexDirection: 'row'},
     queued: {textAlign: 'center', fontSize: 12.5, color: p.faint, paddingBottom: 6},
-
-    // the reply confirm, over the stage
-    confirm: {...StyleSheet.absoluteFillObject, backgroundColor: p.canvas, zIndex: 8},
-    cf: {flex: 1, paddingHorizontal: 20, paddingTop: 10},
-    cl: {fontSize: 11, fontWeight: '700', letterSpacing: 1.2, color: p.faint, marginTop: 8},
-    cto: {fontSize: 13.5, color: p.faint, marginTop: 9},
-    cbtns: {flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 18},
-    cEdit: {width: 84, height: 56, borderRadius: 28, backgroundColor: p.card, borderWidth: 1, borderColor: p.line2, alignItems: 'center', justifyContent: 'center'},
-    cEditText: {fontSize: 15, fontWeight: '600', color: p.dim},
-    cSend: {flex: 1, height: 56, borderRadius: 28, backgroundColor: p.teal, alignItems: 'center', justifyContent: 'center'},
-    cSendText: {fontSize: 17, fontWeight: '600', color: p.onTeal},
 });
 
 // Opening a channel goes through upstream's switchToChannel, which pops to the Messages tab first.
@@ -113,22 +118,24 @@ export async function openConversation(serverUrl: string, channelId: string, roo
     returnToTodayAfter(Screens.CHANNEL);
 }
 
-/** The design's card deck: one card is the screen. Right = read, left = later, Undo in the toast. */
-export default function DeckView<T extends Keyed>({items, scope, name, renderFace, commit, retry, send, onClearAll, onClose}: Props<T>) {
+/**
+ * Catch up, laid out like Slack's: "{n} Left", one card per conversation (header, the messages,
+ * a composer), and Keep Unread / Mark as Read under it. Swipe right = Mark as Read, left = Keep
+ * Unread. A read is held for Undo until the next card goes, then sent.
+ */
+export default function DeckView<T extends Keyed>({items, renderFace, commit, retry, send, onClearAll, onClose}: Props<T>) {
     const intl = useIntl();
     const p = usePalette();
-    const {ui} = useUi();
     const styles = useMemo(() => getStyles(p), [p]);
     const insets = useSafeAreaInsets();
     const {width} = useWindowDimensions();
     const [state, dispatch] = useReducer(reducer<T>, items, initDeck);
     const [queued, setQueued] = useState(false);
     const [moves, setMoves] = useState(0); // remounts the front card after every swipe / undo
-    const [meta, setMeta] = useState<CardMeta>({src: '', who: ''});
-    const [draft, setDraft] = useState<string | undefined>(); // the compose sheet is open
-    const [confirm, setConfirm] = useState<string | undefined>(); // the text waiting for Send
-    const [sending, setSending] = useState(false);
-    const {toast, show} = useToast(insets.bottom + 92);
+    const [meta, setMeta] = useState<CardMeta>({who: ''});
+    const {toast, show} = useToast(insets.bottom + 96);
+    const card = useRef<SwipeCardHandle>(null);
+    const sentTo = useRef<string | undefined>(undefined);
 
     const stateRef = useRef(state);
     stateRef.current = state;
@@ -150,8 +157,13 @@ export default function DeckView<T extends Keyed>({items, scope, name, renderFac
         sendPending(); // the previous read is final once a new swipe replaces it
         dispatch({type: 'swipe', result});
         setMoves((n) => n + 1);
-        const undoAction = {label: intl.formatMessage({id: 'flow.catch_up.undo', defaultMessage: 'Undo'}), onPress: onUndo};
-        show(result === 'read' ? intl.formatMessage({id: 'flow.deck.read_toast', defaultMessage: 'Read'}) : intl.formatMessage({id: 'flow.deck.later_toast', defaultMessage: 'Later · back of the deck'}), undoAction);
+        setMeta({who: ''});
+        if (sentTo.current) {
+            show(intl.formatMessage(messages.sent, {who: sentTo.current}));
+            sentTo.current = undefined;
+            return;
+        }
+        show(intl.formatMessage(result === 'read' ? messages.readToast : messages.unreadToast), {label: intl.formatMessage(messages.undo), onPress: onUndo});
     }, [sendPending, intl, show, onUndo]);
 
     const close = useCallback(() => {
@@ -185,197 +197,145 @@ export default function DeckView<T extends Keyed>({items, scope, name, renderFac
     }, [queued, retry]);
 
     const front = state.queue[0];
-    const under = state.queue[1];
+    const left = remaining(state);
 
-    const onSend = useCallback(async () => {
-        if (!front || !confirm) {
-            return;
+    // All caught up: a moment on the end screen, then back.
+    useEffect(() => {
+        if (front) {
+            return undefined;
         }
-        if (!send) {
-            setConfirm(undefined);
-            show(intl.formatMessage({id: 'flow.deck.sample_not_sent', defaultMessage: 'Sample card. Nothing was sent.'}));
-            return;
+        const id = setTimeout(close, DONE_MS);
+        return () => clearTimeout(id);
+    }, [front, close]);
+
+    const onSend = useCallback(async (text: string) => {
+        if (!front || !send) {
+            return false;
         }
-        setSending(true);
-        const ok = await send(front, confirm);
-        setSending(false);
+        const ok = await send(front, text);
         if (!ok) {
-            show(intl.formatMessage({id: 'flow.deck.send_failed', defaultMessage: 'Not sent. Try again.'}));
-            return;
+            show(intl.formatMessage(messages.sendFailed));
+            return false;
         }
-        setConfirm(undefined);
-        sendPending();
-        dispatch({type: 'swipe', result: 'read'}); // replied = read
-        setMoves((n) => n + 1);
-        show(intl.formatMessage({id: 'flow.deck.sent', defaultMessage: 'Sent to {who}'}, {who: meta.who}));
-    }, [front, confirm, send, show, intl, sendPending, meta.who]);
-
-    const dock = onClearAll ? (
-        <Pressable
-            style={styles.clearAll}
-            onPress={onClearAll}
-            accessibilityRole='button'
-            testID='catch_up.deck.clear_all'
-        >
-            <Text style={styles.clearAllText}>{intl.formatMessage({id: 'flow.deck.clear_all', defaultMessage: 'Clear all {n}'}, {n: state.queue.length})}</Text>
-        </Pressable>
-    ) : (
-        <>
-            <View style={styles.dock}>
-                <Pressable
-                    style={styles.reply}
-                    onPress={() => setDraft('')}
-                    accessibilityRole='button'
-                    accessibilityLabel={intl.formatMessage({id: 'flow.deck.reply', defaultMessage: 'Reply'})}
-                    testID='catch_up.card.reply'
-                >
-                    <Sym
-                        sf='keyboard'
-                        icon='keyboard-outline'
-                        size={26}
-                        color={p.onTeal}
-                    />
-                </Pressable>
-            </View>
-            <Text style={styles.hint}>{intl.formatMessage({id: 'flow.deck.hint', defaultMessage: 'Tap to reply · swipe right for read, left for later'})}</Text>
-        </>
-    );
+        sentTo.current = meta.who;
+        card.current?.fling('read'); // replied = read
+        return true;
+    }, [front, send, show, intl, meta.who]);
 
     return (
-        <View
-            style={[styles.container, {paddingTop: insets.top, paddingBottom: insets.bottom}]}
+        <KeyboardAvoidingView
+            style={styles.container}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             testID='catch_up.deck'
         >
-            <View style={styles.dhead}>
-                <BackBtn onPress={close}/>
-                <Text style={styles.scope}>{scope}</Text>
-                {Boolean(front) && (
+            <View style={[styles.container, {paddingTop: insets.top, paddingBottom: insets.bottom}]}>
+                <View style={styles.top}>
+                    <View style={styles.side}><BackBtn onPress={close}/></View>
                     <Text
-                        style={styles.src}
-                        numberOfLines={1}
-                    >{meta.src}</Text>
-                )}
-                {Boolean(front) && (
-                    <Text style={styles.ctr}>
-                        {intl.formatMessage({id: 'flow.catch_up.progress', defaultMessage: '{n} of {total}'}, {n: Math.min(state.read + 1, state.total), total: state.total})}
-                    </Text>
-                )}
-            </View>
+                        style={styles.title}
+                        accessibilityRole='header'
+                    >{front ? intl.formatMessage(messages.left, {n: left}) : ''}</Text>
+                    <View style={styles.side}>
+                        {Boolean(onClearAll && front) && (
+                            <Text
+                                style={styles.clearAll}
+                                onPress={onClearAll}
+                                accessibilityRole='button'
+                                testID='catch_up.deck.clear_all'
+                            >{intl.formatMessage(messages.clearAll)}</Text>
+                        )}
+                    </View>
+                </View>
 
-            {front ? (
-                <View style={styles.stage}>
-                    {Boolean(under) && (
-                        <View
-                            style={styles.under}
-                            pointerEvents='none'
-                        >
-                            {renderFace(under!, () => undefined)}
+                {front ? (
+                    <>
+                        <View style={styles.stage}>
+                            {left > 1 && (
+                                <View
+                                    style={[styles.card, styles.under]}
+                                    pointerEvents='none'
+                                />
+                            )}
+                            <View style={StyleSheet.absoluteFill}>
+                                <SwipeCard
+                                    key={`${front.key}:${moves}`}
+                                    ref={card}
+                                    width={width}
+                                    onSwiped={onSwiped}
+                                >
+                                    <View style={styles.card}>
+                                        <Pressable
+                                            style={styles.head}
+                                            onPress={meta.open}
+                                            disabled={!meta.open}
+                                            accessibilityRole='button'
+                                            accessibilityHint={intl.formatMessage(messages.open)}
+                                            testID='catch_up.card.open'
+                                        >
+                                            {Boolean(meta.who) && (
+                                                <Pic
+                                                    user={meta.user}
+                                                    name={meta.who}
+                                                    size={26}
+                                                />
+                                            )}
+                                            <Text
+                                                style={styles.headName}
+                                                numberOfLines={1}
+                                            >{meta.who}</Text>
+                                            {Boolean(meta.open) && (
+                                                <Sym
+                                                    sf='chevron.down'
+                                                    icon='chevron-down'
+                                                    size={13}
+                                                    weight='semibold'
+                                                    color={p.dim}
+                                                />
+                                            )}
+                                        </Pressable>
+                                        <View style={styles.face}>{renderFace(front, setMeta)}</View>
+                                        {Boolean(send) && (
+                                            <Composer
+                                                who={meta.who}
+                                                onSend={onSend}
+                                                onPlus={meta.open}
+                                            />
+                                        )}
+                                    </View>
+                                </SwipeCard>
+                            </View>
                         </View>
-                    )}
-                    <View style={StyleSheet.absoluteFill}>
-                        <SwipeCard
-                            key={`${front.key}:${moves}`}
-                            width={width}
-                            onSwiped={onSwiped}
-                            dock={dock}
-                        >
-                            {renderFace(front, setMeta)}
-                        </SwipeCard>
+                        <View style={styles.btns}>
+                            <Pressable
+                                style={[styles.btn, styles.keep]}
+                                onPress={() => card.current?.fling('later')}
+                                accessibilityRole='button'
+                                testID='catch_up.deck.keep_unread'
+                            >
+                                <Text style={styles.keepText}>{intl.formatMessage(messages.keepUnread)}</Text>
+                            </Pressable>
+                            <Pressable
+                                style={[styles.btn, styles.mark]}
+                                onPress={() => card.current?.fling('read')}
+                                accessibilityRole='button'
+                                testID='catch_up.deck.mark_read'
+                            >
+                                <Text style={styles.markText}>{intl.formatMessage(messages.markRead)}</Text>
+                            </Pressable>
+                        </View>
+                    </>
+                ) : (
+                    <View
+                        style={styles.done}
+                        testID='catch_up.deck.done'
+                    >
+                        <View style={styles.ck}><Text style={styles.ckText}>{'✓'}</Text></View>
+                        <Text style={styles.doneH}>{intl.formatMessage(messages.caughtUp)}</Text>
                     </View>
-                </View>
-            ) : (
-                <View
-                    style={styles.done}
-                    testID='catch_up.deck.done'
-                >
-                    <View style={styles.ck}><Text style={styles.ckText}>{'✓'}</Text></View>
-                    <Text style={styles.doneH}>{intl.formatMessage({id: 'flow.deck.clear', defaultMessage: '{name} is clear'}, {name})}</Text>
-                    <Text style={styles.doneP}>{intl.formatMessage({id: 'flow.deck.clear_body', defaultMessage: 'Nothing left in this deck.'})}</Text>
-                    <View style={styles.doneBtn}>
-                        <Btn
-                            primary={true}
-                            label={intl.formatMessage({id: 'flow.deck.back_today', defaultMessage: 'Back to Today'})}
-                            onPress={close}
-                        />
-                    </View>
-                </View>
-            )}
-            {queued && <Text style={styles.queued}>{intl.formatMessage({id: 'flow.catch_up.offline', defaultMessage: 'Will sync when online'})}</Text>}
-
-            {confirm !== undefined && (
-                <Animated.View
-                    entering={FadeIn.duration(260)}
-                    exiting={FadeOut.duration(200)}
-                    style={[styles.confirm, {paddingTop: insets.top, paddingBottom: insets.bottom}]}
-                >
-                    <View style={styles.dhead}>
-                        <BackBtn onPress={() => setConfirm(undefined)}/>
-                        <Text
-                            style={styles.src}
-                            numberOfLines={1}
-                        >{intl.formatMessage({id: 'flow.deck.reply_to', defaultMessage: 'REPLY TO {who}'}, {who: meta.who.toUpperCase()})}</Text>
-                    </View>
-                    <View style={styles.cf}>
-                        <Text style={styles.cl}>{intl.formatMessage({id: 'flow.deck.will_send', defaultMessage: 'WILL SEND'})}</Text>
-                        <Text style={ui.cbox}>{confirm}</Text>
-                        <Text style={styles.cto}>{intl.formatMessage({id: 'flow.deck.to', defaultMessage: 'To {who}'}, {who: meta.who})}</Text>
-                    </View>
-                    <View style={styles.cbtns}>
-                        <Pressable
-                            style={styles.cEdit}
-                            onPress={() => {
-                                setDraft(confirm);
-                                setConfirm(undefined);
-                            }}
-                            accessibilityRole='button'
-                        >
-                            <Text style={styles.cEditText}>{intl.formatMessage({id: 'flow.deck.edit', defaultMessage: 'Edit'})}</Text>
-                        </Pressable>
-                        <Pressable
-                            style={[styles.cSend, sending && {opacity: 0.5}]}
-                            onPress={onSend}
-                            disabled={sending}
-                            accessibilityRole='button'
-                            testID='catch_up.confirm.send'
-                        >
-                            <Text style={styles.cSendText}>{intl.formatMessage({id: 'flow.deck.send', defaultMessage: 'Send'})}</Text>
-                        </Pressable>
-                    </View>
-                </Animated.View>
-            )}
-
-            <Sheet
-                visible={draft !== undefined}
-                onClose={() => setDraft(undefined)}
-            >
-                <Text style={ui.stitle}>{intl.formatMessage({id: 'flow.deck.reply_to', defaultMessage: 'REPLY TO {who}'}, {who: meta.who.toUpperCase()})}</Text>
-                <TextInput
-                    style={ui.input}
-                    value={draft}
-                    onChangeText={setDraft}
-                    multiline={true}
-                    autoFocus={true}
-                    placeholder={intl.formatMessage({id: 'flow.deck.compose_placeholder', defaultMessage: 'Write your reply…'})}
-                    placeholderTextColor={p.faint}
-                    testID='catch_up.card.input'
-                />
-                <BtnRow>
-                    <Btn
-                        label={intl.formatMessage({id: 'flow.catch_up.cancel', defaultMessage: 'Cancel'})}
-                        onPress={() => setDraft(undefined)}
-                    />
-                    <Btn
-                        primary={true}
-                        disabled={!draft?.trim()}
-                        label={intl.formatMessage({id: 'flow.deck.continue', defaultMessage: 'Continue'})}
-                        onPress={() => {
-                            setConfirm(draft!.trim());
-                            setDraft(undefined);
-                        }}
-                    />
-                </BtnRow>
-            </Sheet>
-            {toast}
-        </View>
+                )}
+                {queued && <Text style={styles.queued}>{intl.formatMessage(messages.offline)}</Text>}
+                {toast}
+            </View>
+        </KeyboardAvoidingView>
     );
 }

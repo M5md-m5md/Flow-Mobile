@@ -78,10 +78,10 @@ const messages = defineMessages({
     fromLabel: {id: 'flow.today.from_label', defaultMessage: 'From {names}'},
 });
 
-const SAMPLE: Record<Bucket, {cards: SampleCard[]; scope: string; name: string}> = {
-    heads: {cards: HEADS, scope: 'HEADS UP', name: 'Heads up'},
-    mkt: {cards: MARKETING, scope: 'MARKETING', name: 'Marketing and alerts'},
-    none: {cards: NO_ACTION, scope: 'NO ACTION', name: 'No action'},
+const SAMPLE: Record<Bucket, {cards: SampleCard[]; name: string}> = {
+    heads: {cards: HEADS, name: 'Heads up'},
+    mkt: {cards: MARKETING, name: 'Marketing and alerts'},
+    none: {cards: NO_ACTION, name: 'No action'},
 };
 
 // The latest message's author, else the card's sender; HEADS is listed most recent first.
@@ -130,8 +130,6 @@ export default function TodayScreen() {
         return (
             <DeckView
                 items={view.items}
-                scope={intl.formatMessage({id: 'flow.deck.scope_needs', defaultMessage: 'NEEDS YOU'})}
-                name={intl.formatMessage({id: 'flow.today.needs_you', defaultMessage: 'Needs you'})}
                 renderFace={(item, onMeta) => (
                     <RealFace
                         item={item}
@@ -151,8 +149,6 @@ export default function TodayScreen() {
         return (
             <DeckView
                 items={b.cards}
-                scope={b.scope}
-                name={b.name}
                 renderFace={(card, onMeta) => (
                     <SampleFace
                         card={card}

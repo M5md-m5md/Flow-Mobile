@@ -22,7 +22,7 @@ import type PostModel from '@typings/database/models/servers/post';
 import type UserModel from '@typings/database/models/servers/user';
 
 const {SERVER: {POST}} = MM_TABLES;
-const SHOWN = 5;
+const SHOWN = 30; // the conversation around the first unread, as in Slack's Catch up
 
 export type CardMessage = {
     id: string;
