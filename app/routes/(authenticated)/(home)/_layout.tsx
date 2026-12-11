@@ -12,7 +12,6 @@ import Home from '@screens/home/tab_bar/home';
 
 import {TODAY} from '../../../flow/constants';
 import {perchPalette} from '../../../flow/perch/palette';
-import {owedLateCount} from '../../../flow/perch/sample';
 import PlusButton from '../../../flow/tab_bar/plus_button';
 import {useTabEvents} from '../../../flow/tab_bar/use_tab_events';
 import {useNeedsYou, useUnreadChatCount} from '../../../flow/today/use_today';
@@ -36,7 +35,6 @@ export default function TabLayout() {
     const barHidden = useTabEvents();
     const needs = useNeedsYou().length;
     const unread = useUnreadChatCount();
-    const late = owedLateCount();
 
     return (
         <View style={styles.fill}>
@@ -68,7 +66,6 @@ export default function TabLayout() {
                         md='swap_horiz'
                     />
                     <NativeTabs.Trigger.Label>{intl.formatMessage({id: 'flow.tab.owed', defaultMessage: 'Owed'})}</NativeTabs.Trigger.Label>
-                    {late > 0 && <NativeTabs.Trigger.Badge>{badge(late)}</NativeTabs.Trigger.Badge>}
                 </NativeTabs.Trigger>
                 <NativeTabs.Trigger name='calendar'>
                     <NativeTabs.Trigger.Icon
