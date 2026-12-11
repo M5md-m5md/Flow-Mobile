@@ -18,6 +18,7 @@ import {commitReads, hasQueuedReads, retryQueuedReads, sendReply} from '../catch
 import {RealFace, SampleFace} from '../catch_up/card_face';
 import DeckView, {openConversation} from '../catch_up/deck_view';
 import {fetchCatchUpItems} from '../catch_up/queries';
+import {fromSummary} from '../perch/names';
 import {usePalette, type Palette} from '../perch/palette';
 import {HEADS, MARKETING, NO_ACTION, QUIET, RUNNING, type SampleCard} from '../perch/sample';
 import {Av, Btn, BtnRow, Chev, Kv, Pop, useUi} from '../perch/ui';
@@ -57,6 +58,11 @@ const getStyles = (p: Palette) => StyleSheet.create({
     n: {fontSize: 24, fontWeight: '700', width: 34, color: p.text},
     t: {flex: 1, fontSize: 18, fontWeight: '600', color: p.text},
     q: {color: p.dim, fontWeight: '500'},
+    col: {flex: 1, minWidth: 0},
+    from: {flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6},
+    stack: {flexDirection: 'row'},
+    stacked: {borderWidth: 1.5, borderColor: p.canvas},
+    fromText: {flexShrink: 1, fontSize: 14, color: p.dim},
     allclear: {paddingVertical: 56, paddingHorizontal: 30, alignItems: 'center'},
     ck: {width: 52, height: 52, borderRadius: 26, backgroundColor: p.greenTint, alignItems: 'center', justifyContent: 'center', marginBottom: 16},
     ckText: {color: p.green, fontSize: 24},
@@ -67,6 +73,9 @@ const getStyles = (p: Palette) => StyleSheet.create({
 
 const messages = defineMessages({
     arrived: {id: 'flow.today.arrived', defaultMessage: '{n} arrived · none interrupted you'},
+    fromAnd: {id: 'flow.today.from_and', defaultMessage: '{names} and {last}'},
+    fromOthers: {id: 'flow.today.from_others', defaultMessage: '{names} and {count, plural, one {# other} other {# others}}'},
+    fromLabel: {id: 'flow.today.from_label', defaultMessage: 'From {names}'},
 });
 
 const SAMPLE: Record<Bucket, {cards: SampleCard[]; scope: string; name: string}> = {
@@ -74,6 +83,9 @@ const SAMPLE: Record<Bucket, {cards: SampleCard[]; scope: string; name: string}>
     mkt: {cards: MARKETING, scope: 'MARKETING', name: 'Marketing and alerts'},
     none: {cards: NO_ACTION, scope: 'NO ACTION', name: 'No action'},
 };
+
+// The latest message's author, else the card's sender; HEADS is listed most recent first.
+const sender = (c: SampleCard) => c.msgs?.[c.msgs.length - 1]?.n || c.who;
 
 const first = (name: string) => name.replace(/^[#@]/, '').split(/[\s,]+/)[0] || name;
 
@@ -170,6 +182,11 @@ export default function TodayScreen() {
     const count = (b: Bucket) => (cleared.includes(b) ? 0 : SAMPLE[b].cards.length);
     const waiting = RUNNING.filter((r) => r.state === 'wait').length;
     const total = needs.length + count('heads') + count('mkt') + count('none');
+    const heads = fromSummary(SAMPLE.heads.cards.map(sender));
+    let headsFrom = heads.shown.length === 1 ? heads.shown[0] : intl.formatMessage(messages.fromAnd, {names: heads.shown.slice(0, -1).join(', '), last: heads.shown[heads.shown.length - 1]});
+    if (heads.others) {
+        headsFrom = intl.formatMessage(messages.fromOthers, {names: heads.shown.join(', '), count: heads.others});
+    }
     const d = new Date();
     const date = `${intl.formatDate(d, {weekday: 'short'})} ${d.getDate()} ${intl.formatDate(d, {month: 'short'})}`;
 
@@ -277,7 +294,32 @@ export default function TodayScreen() {
                                 testID={`today.${b}`}
                             >
                                 <Text style={[styles.n, b !== 'heads' && styles.q]}>{count(b)}</Text>
-                                <Text style={[styles.t, b !== 'heads' && styles.q]}>{SAMPLE[b].name}</Text>
+                                <View style={styles.col}>
+                                    <Text style={[styles.t, b !== 'heads' && styles.q]}>{SAMPLE[b].name}</Text>
+                                    {b === 'heads' && heads.all.length > 0 && (
+                                        <View
+                                            style={styles.from}
+                                            accessible={true}
+                                            accessibilityLabel={intl.formatMessage(messages.fromLabel, {names: headsFrom})}
+                                            testID='today.heads.from'
+                                        >
+                                            <View style={styles.stack}>
+                                                {heads.all.slice(0, 3).map((n, i) => (
+                                                    <Av
+                                                        key={n}
+                                                        name={n}
+                                                        size={22}
+                                                        style={[styles.stacked, {marginLeft: i ? -7 : 0}]}
+                                                    />
+                                                ))}
+                                            </View>
+                                            <Text
+                                                style={styles.fromText}
+                                                numberOfLines={1}
+                                            >{headsFrom}</Text>
+                                        </View>
+                                    )}
+                                </View>
                                 <Chev/>
                             </Pressable>
                         ) : null))}

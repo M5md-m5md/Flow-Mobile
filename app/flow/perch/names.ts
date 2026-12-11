@@ -26,6 +26,20 @@ export const personName = (u?: Person) => {
     return (!getFullName(u as UserModel) && u.nickname) || displayUsername(u as UserModel, undefined, Preferences.DISPLAY_PREFER_FULL_NAME, false);
 };
 
+/** "Sara El Amin" -> "Sara A."; a one-word name stays as it is. */
+export const shortName = (name: string) => {
+    const [first, ...rest] = name.trim().split(/\s+/);
+    const last = rest[rest.length - 1];
+    return last ? `${first} ${last[0].toUpperCase()}.` : first;
+};
+
+/** Distinct senders (in the order given) as short names: all of them up to max + 1, else max and a count. */
+export const fromSummary = (names: string[], max = 2) => {
+    const all = [...new Set(names.filter(Boolean))];
+    const shown = all.length > max + 1 ? all.slice(0, max) : all;
+    return {all, shown: shown.map(shortName), others: all.length - shown.length};
+};
+
 const MENTION = /@([a-z0-9][a-z0-9._-]*[a-z0-9_]|[a-z0-9])/gi;
 
 /** The usernames a text @-mentions, lower case. */

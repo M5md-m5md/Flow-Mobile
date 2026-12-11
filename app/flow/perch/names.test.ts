@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {mentionsIn, personName, withNames} from './names';
+import {fromSummary, mentionsIn, personName, shortName, withNames} from './names';
 
 const u = (firstName: string, lastName: string, nickname: string, username: string) => ({firstName, lastName, nickname, username});
 
@@ -19,5 +19,14 @@ describe('Flow names', () => {
         expect(mentionsIn(text)).toEqual(['nadia.r', 'omar', 'channel']);
         const users = new Map([['nadia.r', u('Nadia', 'Rahman', '', 'nadia.r')]]);
         expect(withNames(text, users)).toBe('Hi @Nadia Rahman and @omar, see @channel.');
+    });
+
+    it('abbreviates names and summarises distinct senders', () => {
+        expect(shortName('Sara El Amin')).toBe('Sara A.');
+        expect(shortName(' Khaled ')).toBe('Khaled');
+        expect(fromSummary(['Sara El Amin', 'Khaled', 'Sara El Amin', '', 'Bassel'])).toEqual({all: ['Sara El Amin', 'Khaled', 'Bassel'], shown: ['Sara A.', 'Khaled', 'Bassel'], others: 0});
+        expect(fromSummary(['A B', 'C D', 'E', 'F', 'G']).shown).toEqual(['A B.', 'C D.']);
+        expect(fromSummary(['A B', 'C D', 'E', 'F', 'G']).others).toBe(3);
+        expect(fromSummary([])).toEqual({all: [], shown: [], others: 0});
     });
 });
