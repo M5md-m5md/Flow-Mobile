@@ -3,7 +3,7 @@
 
 import base64 from 'base-64';
 
-import {b64urlDecode, b64urlEncode, buildMime, encodeHeader, fromUtf8Bytes, nameOf, replyFields, stripHtml, textOf, toMail, toThreadRow, utf8Bytes, type GMessage} from './gmail';
+import {b64urlDecode, b64urlEncode, buildMime, encodeHeader, fromUtf8Bytes, groupOf, nameOf, replyFields, stripHtml, textOf, toMail, toThreadRow, utf8Bytes, type GMessage} from './gmail';
 
 const enc = (s: string) => b64urlEncode(s);
 
@@ -75,7 +75,7 @@ describe('Gmail threads', () => {
                 msg('1', 'Me <me@x.com>', {labelIds: ['INBOX']}),
                 msg('2', '"Nadia Rahman" <n@x.com>', {labelIds: ['INBOX', 'UNREAD'], snippet: 'It&#39;s fine &amp; good', internalDate: '2000'}, {Subject: 'Re: Plan'}),
             ]});
-        expect(row).toEqual({id: 't', from: 'Nadia Rahman', subject: 'Plan', date: 2000, snippet: "It's fine & good", unread: true});
+        expect(row).toEqual({id: 't', from: 'Nadia Rahman', subject: 'Plan', date: 2000, snippet: "It's fine & good", unread: true, group: 'people'});
         expect(toThreadRow({id: 'e'}).subject).toBe('(No subject)');
         expect(nameOf('n@x.com')).toBe('n@x.com');
     });
@@ -103,5 +103,23 @@ describe('Gmail threads', () => {
         expect(replyFields(mails, 'ME@x.com')).toEqual({to: 'o@x.com', subject: 'Re: Plan', inReplyTo: '<2@mail>', references: '<1@mail> <2@mail>'});
         expect(replyFields(mails.slice(0, 1)).references).toBe('<1@mail>');
         expect(replyFields([toMail(msg('4', 'A <a@x.com>', {}, {'Reply-To': 'list@x.com', Subject: 'RE: x'}))])).toMatchObject({to: 'list@x.com', subject: 'RE: x'});
+    });
+});
+
+describe('groupOf', () => {
+    it('sorts by Gmail category with Personal first, then Promotions, then the notification kinds', () => {
+        expect(groupOf(['INBOX', 'CATEGORY_PERSONAL'])).toBe('people');
+        expect(groupOf(['INBOX'])).toBe('people');
+        expect(groupOf(['INBOX', 'CATEGORY_PROMOTIONS'])).toBe('marketing');
+        expect(groupOf(['CATEGORY_UPDATES'])).toBe('notifications');
+        expect(groupOf(['CATEGORY_SOCIAL'])).toBe('notifications');
+        expect(groupOf(['CATEGORY_FORUMS'])).toBe('notifications');
+        expect(groupOf(['CATEGORY_PROMOTIONS', 'CATEGORY_PERSONAL'])).toBe('people');
+        expect(groupOf(['CATEGORY_UPDATES', 'CATEGORY_PROMOTIONS'])).toBe('marketing');
+    });
+
+    it('reads the labels of every message in a thread', () => {
+        const row = toThreadRow({id: 't', messages: [{id: '1', labelIds: ['CATEGORY_UPDATES']}, {id: '2', labelIds: ['INBOX']}]});
+        expect(row.group).toBe('notifications');
     });
 });

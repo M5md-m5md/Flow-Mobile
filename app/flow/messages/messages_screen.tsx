@@ -15,7 +15,7 @@ import {observeCurrentUser} from '@queries/servers/user';
 import {navigateToScreen} from '@screens/navigation';
 
 import {useGoogleCalendar} from '../calendar/google_store';
-import {Composer, EmailList, EmailThread, connectMessage} from '../email/email_pane';
+import {Composer, EmailList, EmailThread, connectMessage, finishMail} from '../email/email_pane';
 import {getSegStyles} from '../owed/owed_screen';
 import {usePalette, type Palette} from '../perch/palette';
 import {Av, useToast} from '../perch/ui';
@@ -119,6 +119,12 @@ export default function MessagesScreen() {
             <EmailThread
                 row={thread}
                 onBack={() => setThread(undefined)}
+                onDone={() => {
+                    setThread(undefined);
+
+                    // Opening it marked it read, so an undo must not make it unread again.
+                    finishMail(intl, [{...thread, unread: false}], show);
+                }}
             />
         );
     }

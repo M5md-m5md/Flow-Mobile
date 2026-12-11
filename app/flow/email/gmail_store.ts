@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 // Gmail over REST v1 with the shared Google sign-in (calendar/google_store): the inbox, one thread,
-// mark read on open, and send. Sends only on the composer's Send tap. Tokens are never logged.
+// mark read on open, Done (archive) with its undo, and send. Sends only on the composer's Send tap. Tokens are never logged.
 
 import {useSyncExternalStore} from 'react';
 
@@ -10,7 +10,7 @@ import {logWarning} from '@utils/log';
 
 import {accessToken} from '../calendar/google_store';
 
-import {GMAIL_URL, b64urlEncode, buildMime, toMail, toThreadRow, type Draft, type GThread, type Mail, type ThreadRow} from './gmail';
+import {GMAIL_URL, GROUP_QUERY, MAIL_GROUPS, b64urlEncode, buildMime, toMail, toThreadRow, type Draft, type GThread, type Mail, type ThreadRow} from './gmail';
 
 type State = {threads: ThreadRow[]; loading: boolean; loaded: boolean; error?: string};
 
@@ -40,22 +40,79 @@ async function gmail<T>(path: string, init?: {method: string; body: object}): Pr
 
 const META = ['From', 'Subject', 'Date'].map((h) => `metadataHeaders=${h}`).join('&');
 
-/** The 30 newest inbox threads, each read with format=metadata. */
+// Threads being archived right now: a refresh that lands meanwhile must not bring them back.
+const pending = new Map<string, Promise<unknown>>();
+
+const modify = (id: string, body: {addLabelIds?: string[]; removeLabelIds?: string[]}) =>
+    gmail(`/threads/${encodeURIComponent(id)}/modify`, {method: 'POST', body});
+
+/**
+ * The 30 newest inbox threads of each group (People, Marketing, Notifications), each read with
+ * format=metadata. The groups load one after another so the burst of threads.get stays small; a
+ * thread found by two searches is kept once, and groupOf (its labels) decides where it shows.
+ */
 export async function loadInbox() {
     if (state.loading) {
         return;
     }
     set({loading: true});
     try {
-        const list = await gmail<{threads?: Array<{id: string}>}>('/threads?labelIds=INBOX&maxResults=30');
-        const threads = await Promise.all((list.threads ?? []).map((t) => gmail<GThread>(`/threads/${t.id}?format=metadata&${META}`)));
-        set({threads: threads.map(toThreadRow), loaded: true, error: undefined});
+        const byId = new Map<string, ThreadRow>();
+        for (const g of MAIL_GROUPS) {
+            // eslint-disable-next-line no-await-in-loop
+            const list = await gmail<{threads?: Array<{id: string}>}>(`/threads?maxResults=30&q=${encodeURIComponent(GROUP_QUERY[g])}`);
+            // eslint-disable-next-line no-await-in-loop
+            const threads = await Promise.all((list.threads ?? []).filter((t) => !byId.has(t.id)).map((t) => gmail<GThread>(`/threads/${t.id}?format=metadata&${META}`)));
+            threads.forEach((t) => byId.set(t.id, toThreadRow(t)));
+        }
+        const rows = [...byId.values()].filter((r) => !pending.has(r.id)).sort((a, b) => b.date - a.date);
+        set({threads: rows, loaded: true, error: undefined});
     } catch (e) {
         logWarning('Gmail inbox failed', String(e));
         set({error: String(e)});
     } finally {
         set({loading: false});
     }
+}
+
+const putBack = (rows: ThreadRow[]) => {
+    const ids = new Set(rows.map((r) => r.id));
+    set({threads: [...state.threads.filter((r) => !ids.has(r.id)), ...rows].sort((a, b) => b.date - a.date)});
+};
+
+/**
+ * Done = archive: the rows leave the list at once, then each thread loses INBOX and UNREAD. The
+ * rows whose call failed come back. Resolves to how many failed (0 = all done).
+ */
+export async function archiveThreads(rows: ThreadRow[]): Promise<number> {
+    const ids = new Set(rows.map((r) => r.id));
+    set({threads: state.threads.filter((r) => !ids.has(r.id))});
+    const results = await Promise.allSettled(rows.map((r) => {
+        const call = modify(r.id, {removeLabelIds: ['INBOX', 'UNREAD']});
+        pending.set(r.id, call);
+        return call.finally(() => pending.delete(r.id));
+    }));
+    const failed = rows.filter((_, i) => results[i].status === 'rejected');
+    if (failed.length) {
+        logWarning('Gmail archive failed', String((results.find((x) => x.status === 'rejected') as PromiseRejectedResult).reason));
+        putBack(failed);
+    }
+    return failed.length;
+}
+
+/** Undo of archiveThreads: back in the inbox (and unread, if it was). Waits for a Done still in flight. */
+export async function unarchiveThreads(rows: ThreadRow[]): Promise<number> {
+    putBack(rows);
+    const results = await Promise.allSettled(rows.map(async (r) => {
+        await pending.get(r.id)?.catch(() => undefined);
+        await modify(r.id, {addLabelIds: r.unread ? ['INBOX', 'UNREAD'] : ['INBOX']});
+    }));
+    const failed = rows.filter((_, i) => results[i].status === 'rejected');
+    if (failed.length) {
+        const ids = new Set(failed.map((r) => r.id));
+        set({threads: state.threads.filter((r) => !ids.has(r.id))});
+    }
+    return failed.length;
 }
 
 /** Forget the inbox: called when Google is disconnected, so another account never sees it. */
@@ -70,7 +127,7 @@ export async function openThread(id: string): Promise<Mail[]> {
     const t = await gmail<GThread>(`/threads/${encodeURIComponent(id)}?format=full`);
     if (t.messages?.some((m) => m.labelIds?.includes('UNREAD'))) {
         set({threads: state.threads.map((r) => (r.id === id ? {...r, unread: false} : r))});
-        gmail(`/threads/${encodeURIComponent(id)}/modify`, {method: 'POST', body: {removeLabelIds: ['UNREAD']}}).catch((e) => logWarning('Gmail mark read failed', String(e)));
+        modify(id, {removeLabelIds: ['UNREAD']}).catch((e) => logWarning('Gmail mark read failed', String(e)));
     }
     return (t.messages ?? []).map(toMail);
 }

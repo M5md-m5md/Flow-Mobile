@@ -136,7 +136,36 @@ export const nameOf = (from: string) => from.replace(/<[^>]*>/, '').replace(/"/g
 /** 'Nadia Rahman <n@x.com>' -> 'n@x.com'. */
 export const addressOf = (from: string) => (from.match(/<([^>]+)>/)?.[1] ?? from).trim();
 
-export type ThreadRow = {id: string; from: string; subject: string; date: number; snippet: string; unread: boolean};
+/** The three Spark-style groups, decided by Gmail's own categories (no AI). */
+export type MailGroup = 'people' | 'marketing' | 'notifications';
+export const MAIL_GROUPS: MailGroup[] = ['people', 'marketing', 'notifications'];
+
+/** Gmail search per group. `category:primary` also matches threads that carry no category label. */
+export const GROUP_QUERY: Record<MailGroup, string> = {
+    people: 'in:inbox category:primary',
+    marketing: 'in:inbox category:promotions',
+    notifications: 'in:inbox {category:updates category:social category:forums}',
+};
+
+/**
+ * A thread's group from the labels of all its messages. Precedence: CATEGORY_PERSONAL wins (a
+ * person wrote in it), then CATEGORY_PROMOTIONS, then UPDATES / SOCIAL / FORUMS; no category at
+ * all is People, as in Gmail's Primary tab.
+ */
+export function groupOf(labelIds: string[]): MailGroup {
+    if (labelIds.includes('CATEGORY_PERSONAL')) {
+        return 'people';
+    }
+    if (labelIds.includes('CATEGORY_PROMOTIONS')) {
+        return 'marketing';
+    }
+    if (['CATEGORY_UPDATES', 'CATEGORY_SOCIAL', 'CATEGORY_FORUMS'].some((l) => labelIds.includes(l))) {
+        return 'notifications';
+    }
+    return 'people';
+}
+
+export type ThreadRow = {id: string; from: string; subject: string; date: number; snippet: string; unread: boolean; group: MailGroup};
 
 /** A thread fetched with format=metadata to an inbox row: the latest message's sender, date and snippet. */
 export function toThreadRow(t: GThread): ThreadRow {
@@ -150,6 +179,7 @@ export function toThreadRow(t: GThread): ThreadRow {
         date: Number(last?.internalDate ?? 0),
         snippet: decodeEntities(last?.snippet ?? t.snippet ?? ''),
         unread: msgs.some((m) => m.labelIds?.includes('UNREAD')),
+        group: groupOf(msgs.flatMap((m) => m.labelIds ?? [])),
     };
 }
 

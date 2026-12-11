@@ -6,16 +6,18 @@
 
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {defineMessages, useIntl, type IntlShape} from 'react-intl';
-import {ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import {ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import Animated, {FadeOutLeft, LinearTransition} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {connectGoogle, isConfigured, useGoogleCalendar} from '../calendar/google_store';
+import {getSegStyles} from '../owed/owed_screen';
 import {usePalette, type Palette} from '../perch/palette';
 import {BackBtn, Btn, BtnRow, Kv, Sheet, useToast, useUi} from '../perch/ui';
 import {getListStyles} from '../today/running';
 
-import {nameOf, replyFields, type Mail, type ThreadRow} from './gmail';
-import {loadInbox, openThread, resetGmail, sendMail, useGmail} from './gmail_store';
+import {MAIL_GROUPS, nameOf, replyFields, type Mail, type MailGroup, type ThreadRow} from './gmail';
+import {archiveThreads, loadInbox, openThread, resetGmail, sendMail, unarchiveThreads, useGmail} from './gmail_store';
 
 // defineMessages keeps the ids static: babel-plugin-formatjs fails the release bundle on a dynamic {id, defaultMessage}.
 const messages = defineMessages({
@@ -39,13 +41,45 @@ const messages = defineMessages({
     sent: {id: 'flow.email.sent', defaultMessage: 'Email sent.'},
     sendFailed: {id: 'flow.email.send_failed', defaultMessage: 'Could not send your email. Try again.'},
     toLine: {id: 'flow.email.to_line', defaultMessage: 'To {to}'},
+    people: {id: 'flow.email.group_people', defaultMessage: 'People'},
+    marketing: {id: 'flow.email.group_marketing', defaultMessage: 'Marketing'},
+    notifications: {id: 'flow.email.group_notifications', defaultMessage: 'Notifications'},
+    groupEmpty: {id: 'flow.email.group_empty', defaultMessage: 'Nothing here. All done.'},
+    done: {id: 'flow.email.done', defaultMessage: 'Done'},
+    doneMany: {id: 'flow.email.done_many', defaultMessage: '{count} done'},
+    undo: {id: 'flow.email.undo', defaultMessage: 'Undo'},
+    doneFailed: {id: 'flow.email.done_failed', defaultMessage: 'Could not archive. It is back in your inbox.'},
+    undoFailed: {id: 'flow.email.undo_failed', defaultMessage: 'Could not undo. Find it in All Mail.'},
+    markDone: {id: 'flow.email.mark_done', defaultMessage: 'Mark done'},
+    clearAll: {id: 'flow.email.clear_all', defaultMessage: 'Clear all'},
+    clearTitle: {id: 'flow.email.clear_title', defaultMessage: 'Clear all {count} emails?'},
+    clearBody: {id: 'flow.email.clear_body', defaultMessage: 'They are archived, not deleted. You can undo it for a few seconds.'},
 });
+
+type ToastFn = (m: string, action?: {label: string; onPress: () => void}) => void;
+
+/** Done on one or many threads: archive at once, "Done · Undo" toast, and an error toast if Gmail refuses. */
+export async function finishMail(intl: IntlShape, rows: ThreadRow[], onToast: ToastFn) {
+    const undo = async () => {
+        if (await unarchiveThreads(rows)) {
+            onToast(intl.formatMessage(messages.undoFailed));
+        }
+    };
+    onToast(rows.length === 1 ? intl.formatMessage(messages.done) : intl.formatMessage(messages.doneMany, {count: rows.length}), {label: intl.formatMessage(messages.undo), onPress: undo});
+    if (await archiveThreads(rows)) {
+        onToast(intl.formatMessage(messages.doneFailed));
+    }
+}
 
 const getStyles = (p: Palette) => StyleSheet.create({
     connect: {marginHorizontal: 20, marginTop: 12, marginBottom: 4, padding: 16, borderRadius: 14, backgroundColor: p.greenTint2},
     connectT: {fontSize: 15, fontWeight: '600', color: p.green},
     connectS: {fontSize: 13.5, color: p.dim, marginTop: 4, lineHeight: 19},
     unread: {fontWeight: '700'},
+    tick: {width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: p.line2, marginTop: 1},
+    tickUn: {borderColor: p.green},
+    count: {color: p.faint},
+    clear: {alignSelf: 'flex-end', paddingHorizontal: 20, paddingVertical: 6, fontSize: 14, fontWeight: '600', color: p.green},
     mcard: {backgroundColor: p.card, borderWidth: 1, borderColor: p.line, borderRadius: 16, padding: 16, marginTop: 12},
     mhead: {flexDirection: 'row', alignItems: 'baseline', gap: 8},
     from: {flex: 1, fontSize: 15, fontWeight: '700', color: p.text},
@@ -71,15 +105,18 @@ export async function connectMessage(intl: IntlShape) {
 }
 
 /** The inbox list, or "Connect Google". Pull to refresh. */
-export function EmailList({onOpen, onToast, bottom}: {onOpen: (t: ThreadRow) => void; onToast: (m: string) => void; bottom: number}) {
+export function EmailList({onOpen, onToast, bottom}: {onOpen: (t: ThreadRow) => void; onToast: ToastFn; bottom: number}) {
     const intl = useIntl();
     const p = usePalette();
     const {ui} = useUi();
     const list = useMemo(() => getListStyles(p), [p]);
     const styles = useMemo(() => getStyles(p), [p]);
+    const seg = useMemo(() => getSegStyles(p), [p]);
     const g = useGoogleCalendar();
     const mail = useGmail();
     const [pulling, setPulling] = useState(false);
+    const [group, setGroup] = useState<MailGroup>('people');
+    const rows = mail.threads.filter((t) => t.group === group);
 
     useEffect(() => {
         if (g.status === 'on') {
@@ -119,47 +156,97 @@ export function EmailList({onOpen, onToast, bottom}: {onOpen: (t: ThreadRow) => 
             </View>
         );
     }
+    const clearAll = () => Alert.alert(intl.formatMessage(messages.clearTitle, {count: rows.length}), intl.formatMessage(messages.clearBody), [
+        {text: intl.formatMessage(messages.cancel), style: 'cancel'},
+        {text: intl.formatMessage(messages.clearAll), style: 'destructive', onPress: () => finishMail(intl, rows, onToast)},
+    ]);
+
+    // Counts are UNREAD threads among the loaded ones (at most 30 per group).
+    const unread = (k: MailGroup) => mail.threads.filter((t) => t.group === k && t.unread).length;
+
     return (
-        <ScrollView
-            contentContainerStyle={{paddingBottom: bottom}}
-            refreshControl={
-                <RefreshControl
-                    refreshing={pulling}
-                    onRefresh={refresh}
-                />
-            }
-            testID='email.list'
-        >
-            {!mail.loaded && mail.loading && <ActivityIndicator style={{marginTop: 40}}/>}
-            {mail.error && !mail.loading && <Text style={ui.empty}>{intl.formatMessage(messages.loadFailed)}</Text>}
-            {mail.loaded && !mail.threads.length && !mail.error && <Text style={ui.empty}>{intl.formatMessage(messages.empty)}</Text>}
-            {mail.threads.map((t) => (
-                <Pressable
-                    key={t.id}
-                    style={list.li}
-                    onPress={() => onOpen(t)}
+        <>
+            <View style={seg.seg}>
+                {MAIL_GROUPS.map((k) => (
+                    <Pressable
+                        key={k}
+                        style={[seg.b, group === k && seg.on]}
+                        onPress={() => setGroup(k)}
+                        accessibilityRole='tab'
+                        accessibilityState={{selected: group === k}}
+                        testID={`email.group.${k}`}
+                    >
+                        <Text
+                            style={[seg.t, group === k && seg.tOn]}
+                            numberOfLines={1}
+                        >
+                            {intl.formatMessage(messages[k])}
+                            {unread(k) > 0 && <Text style={styles.count}>{` ${unread(k)}`}</Text>}
+                        </Text>
+                    </Pressable>
+                ))}
+            </View>
+            {group !== 'people' && rows.length > 0 && (
+                <Text
+                    style={styles.clear}
+                    onPress={clearAll}
                     accessibilityRole='button'
-                    testID={`email.row.${t.id}`}
-                >
-                    <View style={[list.dot, t.unread && list.dotG]}/>
-                    <View style={list.m}>
-                        <Text
-                            style={[list.t, !t.unread && {fontWeight: '500'}]}
-                            numberOfLines={1}
-                        >{t.from}</Text>
-                        <Text
-                            style={[list.s, {color: p.text}, t.unread && styles.unread]}
-                            numberOfLines={1}
-                        >{t.subject}</Text>
-                        <Text
-                            style={list.s}
-                            numberOfLines={2}
-                        >{t.snippet}</Text>
-                    </View>
-                    <Text style={list.r}>{dateOf(intl, t.date)}</Text>
-                </Pressable>
-            ))}
-        </ScrollView>
+                    testID='email.clear_all'
+                >{intl.formatMessage(messages.clearAll)}</Text>
+            )}
+            <ScrollView
+                contentContainerStyle={{paddingBottom: bottom}}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={pulling}
+                        onRefresh={refresh}
+                    />
+                }
+                testID='email.list'
+            >
+                {!mail.loaded && mail.loading && <ActivityIndicator style={{marginTop: 40}}/>}
+                {mail.error && !mail.loading && <Text style={ui.empty}>{intl.formatMessage(messages.loadFailed)}</Text>}
+                {mail.loaded && !rows.length && !mail.error && <Text style={ui.empty}>{intl.formatMessage(mail.threads.length ? messages.groupEmpty : messages.empty)}</Text>}
+                {rows.map((t) => (
+                    <Animated.View
+                        key={t.id}
+                        exiting={FadeOutLeft.duration(220)}
+                        layout={LinearTransition}
+                    >
+                        <Pressable
+                            style={list.li}
+                            onPress={() => onOpen(t)}
+                            accessibilityRole='button'
+                            testID={`email.row.${t.id}`}
+                        >
+                            <Pressable
+                                style={[styles.tick, t.unread && styles.tickUn]}
+                                onPress={() => finishMail(intl, [t], onToast)}
+                                hitSlop={10}
+                                accessibilityRole='button'
+                                accessibilityLabel={intl.formatMessage(messages.markDone)}
+                                testID={`email.done.${t.id}`}
+                            />
+                            <View style={list.m}>
+                                <Text
+                                    style={[list.t, !t.unread && {fontWeight: '500'}]}
+                                    numberOfLines={1}
+                                >{t.from}</Text>
+                                <Text
+                                    style={[list.s, {color: p.text}, t.unread && styles.unread]}
+                                    numberOfLines={1}
+                                >{t.subject}</Text>
+                                <Text
+                                    style={list.s}
+                                    numberOfLines={2}
+                                >{t.snippet}</Text>
+                            </View>
+                            <Text style={list.r}>{dateOf(intl, t.date)}</Text>
+                        </Pressable>
+                    </Animated.View>
+                ))}
+            </ScrollView>
+        </>
     );
 }
 
@@ -264,8 +351,8 @@ export function Composer({visible, reply, onClose, onDone}: {visible: boolean; r
     );
 }
 
-/** One thread, oldest first, with Reply. Opening it marks it read. */
-export function EmailThread({row, onBack}: {row: ThreadRow; onBack: () => void}) {
+/** One thread, oldest first, with Reply and Done (archive, then back). Opening it marks it read. */
+export function EmailThread({row, onBack, onDone}: {row: ThreadRow; onBack: () => void; onDone: () => void}) {
     const intl = useIntl();
     const p = usePalette();
     const {ui} = useUi();
@@ -322,6 +409,11 @@ export function EmailThread({row, onBack}: {row: ThreadRow; onBack: () => void})
                 ))}
                 {reply && (
                     <BtnRow>
+                        <Btn
+                            label={intl.formatMessage(messages.done)}
+                            onPress={onDone}
+                            testID='email.thread.done'
+                        />
                         <Btn
                             primary={true}
                             label={intl.formatMessage(messages.reply)}
