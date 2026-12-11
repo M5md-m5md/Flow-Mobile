@@ -35,11 +35,14 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
             marginBottom: 24,
         },
 
-        // Flow: an iOS inset grouped section, as the Today screen
+        // Flow: a flat full-width section with hairlines (Majlis design)
         contentContainerStyle: {
             marginBottom: 0,
             backgroundColor: iosColors(theme).cell,
             borderRadius: GROUP_RADIUS,
+            borderTopWidth: 0.5,
+            borderBottomWidth: 0.5,
+            borderColor: iosColors(theme).separator,
             paddingHorizontal: 16,
             overflow: 'hidden',
         },
@@ -49,12 +52,12 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
             textTransform: 'uppercase',
             marginBottom: 6,
             marginTop: 8,
-            paddingHorizontal: 20,
+            paddingHorizontal: 16,
         },
         footer: {
             marginTop: 8,
             fontSize: 13,
-            paddingHorizontal: 20,
+            paddingHorizontal: 16,
             color: changeOpacity(theme.centerChannelColor, 0.6),
         },
     };

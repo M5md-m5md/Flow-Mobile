@@ -23,6 +23,9 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
         group: {
             backgroundColor: iosColors(theme).cell,
             borderRadius: GROUP_RADIUS,
+            borderTopWidth: 0.5,
+            borderBottomWidth: 0.5,
+            borderColor: iosColors(theme).separator,
             paddingHorizontal: 16,
             overflow: 'hidden',
         },
@@ -31,7 +34,6 @@ const getStyleSheet = makeStyleSheetFromTheme((theme) => {
         contentContainerStyle: {
             marginTop: 16,
             flexGrow: 1,
-            paddingHorizontal: 16,
             paddingBottom: 24,
         },
     };

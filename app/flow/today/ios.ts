@@ -3,10 +3,11 @@
 
 import {changeOpacity, getComponents} from '@utils/theme';
 
-// iOS system colours (UIColor.system*, grouped backgrounds) for the Today screen. Text comes from the
+// Majlis palette (warm canvas, forest-green accent) from Muhammad's iPhone prototype; `blue` is the accent slot.
+// Was: iOS system colours (UIColor.system*, grouped backgrounds) for the Today screen. Text comes from the
 // app theme; the accent is systemBlue as in Option A, and tiles and grouped backgrounds have no theme slot.
-const LIGHT = {blue: '#007AFF', bg: '#F2F2F7', cell: '#FFFFFF', fill: 'rgba(120,120,128,0.12)', green: '#34C759', red: '#FF3B30', orange: '#FF9500', purple: '#AF52DE', indigo: '#5856D6', teal: '#30B0C7', gray: '#8E8E93'};
-const DARK = {blue: '#0A84FF', bg: '#000000', cell: '#1C1C1E', fill: 'rgba(120,120,128,0.32)', green: '#30D158', red: '#FF453A', orange: '#FF9F0A', purple: '#BF5AF2', indigo: '#5E5CE6', teal: '#40C8E0', gray: '#8E8E93'};
+const LIGHT = {blue: '#22663F', bg: '#F2F2EE', cell: '#F2F2EE', fill: 'rgba(22,25,27,0.06)', green: '#22663F', red: '#C0392B', orange: '#8A6A12', purple: '#7A5C99', indigo: '#3D5A80', teal: '#0F3530', gray: '#6E7275', onAccent: '#FFFFFF'};
+const DARK = {blue: '#6CC08A', bg: '#0E1211', cell: '#0E1211', fill: 'rgba(236,236,231,0.10)', green: '#6CC08A', red: '#E05A4B', orange: '#D4A83A', purple: '#B79BD6', indigo: '#8FA9CC', teal: '#2F7D50', gray: '#8E9295', onAccent: '#0E1211'};
 
 export function isDark(theme: Theme) {
     const {red, green, blue} = getComponents(theme.centerChannelBg);
@@ -22,15 +23,14 @@ export function iosColors(theme: Theme) {
         label3: changeOpacity(theme.centerChannelColor, 0.3),
         separator: changeOpacity(theme.centerChannelColor, 0.16),
         accent: sys.blue,
-        onAccent: '#FFFFFF',
     };
 }
 
-// Shared pieces of the inset grouped list (Settings / Mail).
-export const GROUP_RADIUS = 26;
+// Shared pieces of the flat list (Majlis: full-width rows on the canvas, hairlines between and around).
+export const GROUP_RADIUS = 0;
 export const groupStyles = (c: ReturnType<typeof iosColors>) => ({
-    group: {marginHorizontal: 16, backgroundColor: c.cell, borderRadius: GROUP_RADIUS, overflow: 'hidden' as const},
-    groupHead: {flexDirection: 'row' as const, justifyContent: 'space-between' as const, paddingHorizontal: 36, paddingTop: 16, paddingBottom: 6},
+    group: {backgroundColor: c.cell, borderTopWidth: 0.5, borderBottomWidth: 0.5, borderColor: c.separator, overflow: 'hidden' as const},
+    groupHead: {flexDirection: 'row' as const, justifyContent: 'space-between' as const, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 6},
     groupHeadText: {fontSize: 13, color: c.label2, textTransform: 'uppercase' as const},
     cell: {flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingHorizontal: 16, minHeight: 44},
     cellText: {flex: 1, fontSize: 17, color: c.label},
